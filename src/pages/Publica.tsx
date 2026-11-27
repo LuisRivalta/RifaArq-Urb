@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Grade } from '../components/Grade'
 import { Ranking } from '../components/Ranking'
 import { supabase } from '../lib/supabase'
@@ -11,6 +11,9 @@ export default function Publica() {
   const [ranking, setRanking] = useState<{ vendedor: string; quantidade: number }[]>([])
   const [resultado, setResultado] = useState<Resultado | null>(null)
   const [erro, setErro] = useState(false)
+  const dialogo = useRef<HTMLDialogElement>(null)
+  const botao = useRef<HTMLButtonElement>(null)
+  const [aberto, setAberto] = useState(false)
 
   useEffect(() => {
     let vivo = true
@@ -39,6 +42,24 @@ export default function Publica() {
     }
   }, [])
 
+  useEffect(() => {
+    const d = dialogo.current
+    if (aberto && d && !d.open) {
+      if (d.showModal) d.showModal()
+      else d.setAttribute('open', '') // jsdom
+    }
+  }, [aberto])
+
+  function fechar() {
+    const d = dialogo.current
+    if (d?.open) {
+      if (d.close) d.close()
+      else d.removeAttribute('open')
+    }
+    setAberto(false)
+    botao.current?.focus()
+  }
+
   return (
     <main className="pagina">
       <header className="topo">
@@ -62,8 +83,36 @@ export default function Publica() {
       )}
       <div className="conteudo">
         <Grade vendidos={vendidos} />
-        <Ranking linhas={ranking} />
       </div>
+      <div className="rodape-publico">
+        <button type="button" ref={botao} className="secundario discreto" onClick={() => setAberto(true)}>
+          Ver ranking
+        </button>
+      </div>
+      <dialog
+        ref={dialogo}
+        className="modal"
+        aria-labelledby="ranking-titulo"
+        onClick={(e) => e.target === e.currentTarget && fechar()}
+        onCancel={(e) => {
+          e.preventDefault()
+          fechar()
+        }}
+      >
+        {aberto && (
+          <div className="modal-corpo">
+            <header className="modal-topo">
+              <h2 id="ranking-titulo">Ranking</h2>
+              <button type="button" className="fechar" aria-label="Fechar" onClick={fechar}>
+                ×
+              </button>
+            </header>
+            <div className="modal-ranking">
+              <Ranking linhas={ranking} />
+            </div>
+          </div>
+        )}
+      </dialog>
     </main>
   )
 }
