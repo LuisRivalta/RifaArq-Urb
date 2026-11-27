@@ -7,8 +7,9 @@ import { Vendas } from '../components/Vendas'
 import { Vendedores } from '../components/Vendedores'
 import { RankingComissao } from '../components/RankingComissao'
 import { Sorteio } from '../components/Sorteio'
+import { NumerosComissao } from '../components/NumerosComissao'
 
-const ABAS = ['Registrar', 'Vendas', 'Ranking', 'Vendedores', 'Sorteio'] as const
+const ABAS = ['Registrar', 'Números', 'Vendas', 'Ranking', 'Vendedores', 'Sorteio'] as const
 
 export default function Comissao() {
   const [sessao, setSessao] = useState<Session | null | undefined>(undefined)
@@ -60,7 +61,10 @@ export default function Comissao() {
           <h1 className="nome">Comissão</h1>
           <p className="sub">Lote da Sorte · área restrita</p>
         </div>
-        <button className="secundario" onClick={() => supabase.auth.signOut()}>Sair</button>
+        <div className="topo-acoes">
+          <a href="#/" className="link-publica">← Ver página pública</a>
+          <button className="secundario" onClick={() => supabase.auth.signOut()}>Sair</button>
+        </div>
       </header>
       <nav className="abas" role="tablist" aria-label="Seções" onKeyDown={teclaAba}>
         {ABAS.map((a) => (
@@ -79,6 +83,7 @@ export default function Comissao() {
       </nav>
       <div id="painel" role="tabpanel" tabIndex={0} aria-labelledby={`aba-${aba}`}>
         {aba === 'Registrar' && <RegistroVenda vendedores={vendedores} onRegistrado={() => {}} />}
+        {aba === 'Números' && <NumerosComissao />}
         {aba === 'Vendas' && <Vendas />}
         {aba === 'Ranking' && <RankingComissao />}
         {aba === 'Vendedores' && <Vendedores vendedores={vendedores} onMudou={carregarVendedores} />}
