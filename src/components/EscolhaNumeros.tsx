@@ -65,8 +65,13 @@ export function EscolhaNumeros({ valor, onChange, desabilitado }: Props) {
 
   return (
     <>
-      <button type="button" ref={botao} className="link" onClick={abrir} disabled={desabilitado}>
-        {valor.length ? 'Alterar números' : 'Escolher números'} <span aria-hidden="true">→</span>
+      <button type="button" ref={botao} className="link"
+        aria-label={valor.length ? 'Alterar números' : 'Escolher números'}
+        onClick={abrir}
+        disabled={desabilitado}
+      >
+        {valor.length ? 'Alterar' : 'Escolher'}
+        <span className="so-desktop"> números</span> <span aria-hidden="true">→</span>
       </button>
       <dialog
         ref={dialogo}

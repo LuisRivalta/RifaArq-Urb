@@ -76,7 +76,7 @@ export default function Comissao() {
           </button>
         ))}
       </nav>
-      <div id="painel" role="tabpanel" aria-labelledby={`aba-${aba}`}>
+      <div id="painel" role="tabpanel" tabIndex={0} aria-labelledby={`aba-${aba}`}>
         {aba === 'Registrar' && <RegistroVenda vendedores={vendedores} onRegistrado={() => {}} />}
         {aba === 'Vendas' && <Vendas />}
         {aba === 'Vendedores' && <Vendedores vendedores={vendedores} onMudou={carregarVendedores} />}

@@ -29,6 +29,12 @@ export function RegistroVenda({ vendedores, onRegistrado }: Props) {
   const [enviando, setEnviando] = useState(false)
   const [focoChip, setFocoChip] = useState<number | null>(null)
   const campoNumeros = useRef<HTMLDivElement>(null)
+  const caixaMsg = useRef<HTMLParagraphElement>(null)
+
+  useEffect(() => {
+    // no celular a mensagem fica longe do botao da barra fixa
+    if (msg && window.matchMedia?.('(max-width: 899px)').matches) caixaMsg.current?.scrollIntoView?.({ block: 'center' })
+  }, [msg])
 
   useEffect(() => {
     if (focoChip === null) return
@@ -216,7 +222,7 @@ export function RegistroVenda({ vendedores, onRegistrado }: Props) {
           </section>
         </div>
         {msg && (
-          <p role={msg.ok ? 'status' : 'alert'} className={msg.ok ? 'ok' : 'aviso'}>
+          <p ref={caixaMsg} role={msg.ok ? 'status' : 'alert'} className={msg.ok ? 'ok' : 'aviso'}>
             {msg.texto}
           </p>
         )}
