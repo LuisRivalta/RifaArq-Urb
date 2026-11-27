@@ -33,7 +33,7 @@ export function RegistroVenda({ vendedores, onRegistrado }: Props) {
   useEffect(() => {
     if (focoChip === null) return
     const c = campoNumeros.current
-    const alvo = c?.querySelectorAll<HTMLButtonElement>('.chips button')[focoChip] ?? c?.querySelector<HTMLButtonElement>('button.secundario')
+    const alvo = c?.querySelectorAll<HTMLButtonElement>('.chips button')[focoChip] ?? c?.querySelector<HTMLButtonElement>('button.link')
     alvo?.focus()
     setFocoChip(null)
   }, [focoChip])
@@ -121,98 +121,138 @@ export function RegistroVenda({ vendedores, onRegistrado }: Props) {
     }
   }
 
+  const qtd = numeros.length ? `${numeros.length} número${numeros.length > 1 ? 's' : ''}` : 'Nenhum número'
+  const pagamento = dinheiro ? 'Dinheiro' : 'Pix'
+
   return (
     <form className="registro" onSubmit={enviar}>
-      <div className="form">
-        <Seletor
-          rotulo="Vendedor"
-          valor={vendedorId}
-          onChange={setVendedorId}
-          opcoes={vendedores.map((v) => ({ valor: String(v.id), rotulo: v.nome }))}
-        />
-        <label>
-          Comprador
-          <input value={comprador} onChange={(e) => setComprador(e.target.value)} autoComplete="off" />
-        </label>
-        <div className="campo" ref={campoNumeros}>
-          <span className="rotulo">Números</span>
-          {numeros.length > 0 && (
-            <ul className="chips" aria-label="Números escolhidos">
-              {numeros.map((n, i) => (
-                <li key={n}>
-                  {n}
-                  <button
-                    type="button"
-                    aria-label={`Remover ${n}`}
-                    onClick={() => {
-                      setNumeros((ns) => ns.filter((x) => x !== n))
-                      setFocoChip(i)
-                    }}
-                  >
-                    ×
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <EscolhaNumeros valor={numeros} onChange={setNumeros} />
+      <div className="registro-principal">
+        <div className="cartao">
+          <section className="bloco">
+            <h3>Quem vendeu e quem comprou</h3>
+            <div className="dois">
+              <Seletor
+                rotulo="Vendedor"
+                valor={vendedorId}
+                onChange={setVendedorId}
+                opcoes={vendedores.map((v) => ({ valor: String(v.id), rotulo: v.nome }))}
+              />
+              <label>
+                Comprador
+                <input value={comprador} onChange={(e) => setComprador(e.target.value)} autoComplete="off" />
+              </label>
+            </div>
+          </section>
+
+          <section className="bloco" ref={campoNumeros}>
+            <div className="bloco-topo">
+              <h3>Números</h3>
+              <EscolhaNumeros valor={numeros} onChange={setNumeros} />
+            </div>
+            {numeros.length > 0 ? (
+              <ul className="chips" aria-label="Números escolhidos">
+                {numeros.map((n, i) => (
+                  <li key={n}>
+                    {n}
+                    <button
+                      type="button"
+                      aria-label={`Remover ${n}`}
+                      onClick={() => {
+                        setNumeros((ns) => ns.filter((x) => x !== n))
+                        setFocoChip(i)
+                      }}
+                    >
+                      ×
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="vazio-texto">Nenhum número escolhido.</p>
+            )}
+          </section>
+
+          <section className="bloco">
+            <h3 id="pagamento-titulo">Pagamento</h3>
+            <div className="seg" role="radiogroup" aria-labelledby="pagamento-titulo">
+              <label>
+                <input type="radio" name="pagamento" checked={!dinheiro} onChange={() => alternarDinheiro(false)} />
+                Pix
+              </label>
+              <label>
+                <input type="radio" name="pagamento" checked={dinheiro} onChange={() => alternarDinheiro(true)} />
+                Dinheiro
+              </label>
+            </div>
+            <div className={dinheiro ? 'bloqueado' : undefined}>
+              <label
+                className={`zona${arrastando ? ' arrastando' : ''}`}
+                onDragOver={(e) => {
+                  e.preventDefault()
+                  if (!dinheiro) setArrastando(true)
+                }}
+                onDragLeave={() => setArrastando(false)}
+                onDrop={soltar}
+              >
+                Comprovante (imagem ou PDF, até 5 MB)
+                <input
+                  key={chaveArquivo}
+                  type="file"
+                  className="sr"
+                  accept="image/*,application/pdf"
+                  disabled={dinheiro}
+                  onChange={(e) => escolherArquivo(e.target.files?.[0] ?? null)}
+                />
+                {previa && <img src={previa} alt="" className="previa" />}
+                <span className="zona-texto">
+                  {dinheiro
+                    ? 'Não precisa: pagamento em dinheiro'
+                    : arquivo
+                      ? arquivo.name
+                      : 'Arraste o arquivo aqui ou toque para escolher'}
+                </span>
+              </label>
+            </div>
+          </section>
         </div>
-        <label className="linha">
-          <input type="checkbox" checked={dinheiro} onChange={(e) => alternarDinheiro(e.target.checked)} />
-          Pagamento em dinheiro
-        </label>
+        {msg && (
+          <p role={msg.ok ? 'status' : 'alert'} className={msg.ok ? 'ok' : 'aviso'}>
+            {msg.texto}
+          </p>
+        )}
       </div>
 
-      <div className="form lateral">
-        <div className={dinheiro ? 'bloqueado' : undefined}>
-          <label
-            className={`zona${arrastando ? ' arrastando' : ''}`}
-            onDragOver={(e) => {
-              e.preventDefault()
-              if (!dinheiro) setArrastando(true)
-            }}
-            onDragLeave={() => setArrastando(false)}
-            onDrop={soltar}
-          >
-            Comprovante (imagem ou PDF, até 5 MB)
-            <input
-              key={chaveArquivo}
-              type="file"
-              className="sr"
-              accept="image/*,application/pdf"
-              disabled={dinheiro}
-              onChange={(e) => escolherArquivo(e.target.files?.[0] ?? null)}
-            />
-            {previa && <img src={previa} alt="" className="previa" />}
-            <span className="zona-texto">
-              {dinheiro
-                ? 'Não precisa: pagamento em dinheiro'
-                : arquivo
-                  ? arquivo.name
-                  : 'Arraste o arquivo aqui ou toque para escolher'}
-            </span>
-          </label>
-        </div>
-
+      <aside className="recibo">
+        <h2>Resumo</h2>
+        <p className="recibo-sub">Confira antes de registrar</p>
         <dl className="resumo">
           <dt>Vendedor</dt>
           <dd>{vendedor?.nome ?? '—'}</dd>
           <dt>Comprador</dt>
           <dd>{comprador.trim() || '—'}</dd>
           <dt>Números</dt>
-          <dd>{numeros.length ? `${numeros.join(', ')} (${numeros.length})` : '—'}</dd>
+          <dd>{numeros.length ? numeros.join(', ') : '—'}</dd>
           <dt>Pagamento</dt>
-          <dd>{dinheiro ? 'Dinheiro' : 'Pix'}</dd>
+          <dd>{pagamento}</dd>
         </dl>
-
-        <button type="submit" disabled={enviando}>
+        <p className="recibo-total">{qtd}</p>
+        <button type="submit" className="primario" disabled={enviando}>
           {enviando ? 'Registrando…' : 'Registrar venda'}
         </button>
-        {msg && (
-          <p role={msg.ok ? 'status' : 'alert'} className={msg.ok ? 'ok' : 'aviso'}>
-            {msg.texto}
-          </p>
-        )}
+      </aside>
+
+      <div className="barra">
+        <p>
+          <b>
+            {vendedor?.nome ?? 'Vendedor'} → {comprador.trim() || 'Comprador'}
+          </b>
+          <span>
+            {qtd} · {pagamento}
+          </span>
+        </p>
+        <button type="submit" className="primario" disabled={enviando}>
+          {enviando ? 'Registrando…' : 'Registrar'}
+        </button>
       </div>
     </form>
   )
