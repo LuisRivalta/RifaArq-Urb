@@ -382,3 +382,7 @@ main > .acesso-comissao { display: flex; width: fit-content; margin: 4px auto 0;
 .podio-avatares.lotado .avatar { width: 36px; height: 36px; font-size: 0.8rem; }
 .podio-avatares.lotado .avatar + .avatar { margin-left: -12px; }
 .podio-avatares .avatar.avatar-mais { background: var(--tinta); color: var(--texto); font-size: 0.75rem; }
+
+.compartilhar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; margin-bottom: 12px; }
+.compartilhar button { display: inline-flex; align-items: center; gap: 8px; }
+.compartilhar .aviso { flex-basis: 100%; }

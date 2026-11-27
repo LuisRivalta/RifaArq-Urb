@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Grade } from '../components/Grade'
 import { Ranking } from '../components/Ranking'
+import { CompartilharRifa } from '../components/CompartilharRifa'
 import { supabase } from '../lib/supabase'
 import { TOTAL_NUMEROS } from '../lib/numeros'
 
@@ -81,6 +82,7 @@ export default function Publica() {
           Número sorteado: <b>{resultado.numero}</b> — vendido por {resultado.vendedor}
         </p>
       )}
+      <CompartilharRifa vendidos={vendidos} />
       <Grade vendidos={vendidos} />
       <div className="rodape-publico">
         <button type="button" ref={botao} className="secundario discreto" onClick={() => setAberto(true)}>
