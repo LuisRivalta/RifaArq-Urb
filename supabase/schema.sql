@@ -67,9 +67,13 @@ begin
     raise exception 'Número(s) já vendido(s): %', array_to_string(v_ja, ', ');
   end if;
 
-  insert into public.vendas (numero, vendedor_id, comprador, pagamento, comprovante_path)
-    select n, p_vendedor_id, p_comprador, p_pagamento, p_comprovante_path
-    from unnest(p_numeros) as n;
+  begin
+    insert into public.vendas (numero, vendedor_id, comprador, pagamento, comprovante_path)
+      select n, p_vendedor_id, p_comprador, p_pagamento, p_comprovante_path
+      from unnest(p_numeros) as n;
+  exception when unique_violation then
+    raise exception 'Número(s) já vendido(s) agora há pouco por outra pessoa; atualize e tente de novo.';
+  end;
 end;
 $$;
 

@@ -62,6 +62,7 @@ export function Sorteio() {
       return setErro('Não foi possível sortear: ' + error.message)
     }
     const animar = !error && window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches
+    if (error) setErro('O sorteio já tinha sido feito.')
     if (!animar) return carregar()
     const t0 = Date.now()
     timer.current = window.setInterval(() => {
@@ -78,6 +79,7 @@ export function Sorteio() {
   if (resultado)
     return (
       <section className="sorteio">
+        {erro && <p role="alert">{erro}</p>}
         <p className="sorteado">
           Número sorteado: <span className="circulo">{resultado.vendas.numero}</span>
         </p>

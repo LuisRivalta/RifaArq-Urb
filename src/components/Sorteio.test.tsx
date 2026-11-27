@@ -63,4 +63,17 @@ describe('Sorteio', () => {
     render(<Sorteio />)
     expect(await screen.findByRole('alert')).toHaveTextContent('boom')
   })
+
+  it('23505 no insert: mostra aviso de sorteio já feito', async () => {
+    vendas = [{ id: 10, numero: 2 }, { id: 11, numero: 5 }, { id: 12, numero: 24 }]
+    insert.mockImplementationOnce(() => {
+      sorteios = [{ id: 1, sorteado_em: '2026-11-27T12:00:00Z', vendas: { numero: 5, comprador: 'Beto', vendedores: { nome: 'Ana' } } }]
+      return Promise.resolve({ error: { code: '23505', message: 'dup' } }) as never
+    })
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    render(<Sorteio />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Sortear' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('O sorteio já tinha sido feito.')
+    expect(await screen.findByText(/Número sorteado:/)).toBeInTheDocument()
+  })
 })
