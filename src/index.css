@@ -323,7 +323,9 @@ button.escolha-botao:hover { border-color: var(--realce); color: var(--realce); 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .modal-sub { margin: 2px 0 0; color: var(--suave); font-size: 0.9rem; }
 .ranking-vazio { text-align: center; color: var(--suave); padding: 40px 12px; margin: 0; }
-.ranking { --tinta: color-mix(in srgb, var(--destaque) 14%, var(--fundo-solido)); }
+.ranking { --tinta: #e3e9f1; }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .ranking { --tinta: color-mix(in srgb, var(--destaque) 14%, var(--fundo-solido)); } }
+@media (prefers-color-scheme: dark) { @supports not (color: color-mix(in srgb, red 50%, blue)) { .ranking { --tinta: #0f2a4a; } } }
 .avatar {
   flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
   background: var(--tinta); color: var(--texto); font-weight: 700; font-size: 0.8rem; letter-spacing: 0.02em;
@@ -374,3 +376,6 @@ button.escolha-botao:hover { border-color: var(--realce); color: var(--realce); 
 }
 main > .acesso-comissao { display: flex; width: fit-content; margin: 4px auto 0; }
 .acesso-comissao:hover { text-decoration: underline; }
+.acesso-comissao:focus-visible { outline: 2px solid var(--realce); outline-offset: 2px; }
+.podio-avatares { max-width: 100%; overflow: hidden; }
+.avatar-mais { font-size: 0.75rem; }

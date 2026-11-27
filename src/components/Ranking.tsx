@@ -3,7 +3,7 @@ import { posicoes } from '../lib/ranking'
 type Linha = { vendedor: string; quantidade: number }
 
 const iniciais = (nome: string) =>
-  nome.trim().split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase()
+  nome.trim().split(/\s+/).map((p) => Array.from(p)[0]).slice(0, 2).join('').toUpperCase()
 
 const numeros = (n: number) => `${n} ${n === 1 ? 'número' : 'números'}`
 
@@ -14,10 +14,11 @@ const Coroa = () => (
 )
 
 export function Ranking({ linhas }: { linhas: Linha[] }) {
-  if (linhas.length === 0)
+  const comVendas = linhas.filter((l) => l.quantidade > 0)
+  if (comVendas.length === 0)
     return <p className="ranking-vazio">Ainda não há vendas. O primeiro a vender assume a liderança!</p>
 
-  const ordenadas = [...linhas].sort((a, b) => b.quantidade - a.quantidade)
+  const ordenadas = [...comVendas].sort((a, b) => b.quantidade - a.quantidade)
   const pos = posicoes(ordenadas.map((l) => l.quantidade))
   const lider = ordenadas[0].quantidade || 1
   const itens = ordenadas.map((l, i) => ({ ...l, pos: pos[i] }))
@@ -45,13 +46,14 @@ export function Ranking({ linhas }: { linhas: Linha[] }) {
             <div aria-hidden="true" className="podio-conteudo">
               {p === 1 && <Coroa />}
               <div className="podio-avatares">
-                {membros.map((m) => (
-                  <span key={m.vendedor} className="avatar">{iniciais(m.vendedor)}</span>
+                {membros.slice(0, 3).map((m, j) => (
+                  <span key={`${j}-${m.vendedor}`} className="avatar">{iniciais(m.vendedor)}</span>
                 ))}
+                {membros.length > 3 && <span className="avatar avatar-mais">+{membros.length - 3}</span>}
               </div>
               <span className="podio-nome">{membros.map((m) => m.vendedor).join(', ')}</span>
               <span className="podio-qtd">{numeros(membros[0].quantidade)}</span>
-              {p === 1 && <span className="podio-premio">Prêmio R$ 50</span>}
+              {p === 1 && membros[0].quantidade > 0 && <span className="podio-premio">Prêmio R$ 50</span>}
               <span className="podio-base">{p}º</span>
             </div>
           </li>
