@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Grade } from '../components/Grade'
 import { Ranking } from '../components/Ranking'
 import { supabase } from '../lib/supabase'
+import { TOTAL_NUMEROS } from '../lib/numeros'
 
 type Resultado = { numero: number; vendedor: string }
 
@@ -41,8 +42,8 @@ export default function Publica() {
   return (
     <main className="prancha">
       <header className="carimbo">
-        <span>LOTE DA SORTE · ARQ &amp; URB · ESCALA 1:270</span>
-        <strong>{vendidos.size}/270</strong>
+        <span>LOTE DA SORTE · ARQ &amp; URB · ESCALA 1:{TOTAL_NUMEROS}</span>
+        <strong>{vendidos.size}/{TOTAL_NUMEROS}</strong>
       </header>
       {erro && (
         <p role="alert" className="aviso">

@@ -13,6 +13,7 @@
   --fonte-tec: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   font: 16px/1.5 var(--fonte);
   color: var(--tinta);
+  color-scheme: light;
 }
 
 * { box-sizing: border-box; }
