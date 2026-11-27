@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type DragEvent, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
-import { parseNumeros } from '../lib/numeros'
 import { Seletor } from './Seletor'
+import { EscolhaNumeros } from './EscolhaNumeros'
 
 const MAX_BYTES = 5 * 1024 * 1024
 
@@ -13,30 +13,48 @@ type Props = {
 export function RegistroVenda({ vendedores, onRegistrado }: Props) {
   const [vendedorId, setVendedorId] = useState('')
   const [comprador, setComprador] = useState('')
-  const [numeros, setNumeros] = useState('')
+  const [numeros, setNumeros] = useState<number[]>([])
   const [dinheiro, setDinheiro] = useState(false)
   const [arquivo, setArquivo] = useState<File | null>(null)
   const [chaveArquivo, setChaveArquivo] = useState(0) // remonta o input para limpar o arquivo
+  const [arrastando, setArrastando] = useState(false)
+  const [previa, setPrevia] = useState<string | null>(null)
   const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null)
   const [enviando, setEnviando] = useState(false)
 
   const falha = (texto: string) => setMsg({ ok: false, texto })
+  const vendedor = vendedores.find((v) => String(v.id) === vendedorId)
+
+  useEffect(() => {
+    if (!arquivo?.type.startsWith('image/') || !URL.createObjectURL) return setPrevia(null)
+    const url = URL.createObjectURL(arquivo)
+    setPrevia(url)
+    return () => URL.revokeObjectURL(url)
+  }, [arquivo])
+
+  function limparArquivo() {
+    setArquivo(null)
+    setChaveArquivo((k) => k + 1)
+  }
 
   function alternarDinheiro(marcado: boolean) {
     setDinheiro(marcado)
-    if (marcado) {
-      setArquivo(null)
-      setChaveArquivo((k) => k + 1)
-    }
+    if (marcado) limparArquivo()
+  }
+
+  function soltar(e: DragEvent) {
+    e.preventDefault()
+    setArrastando(false)
+    if (!dinheiro && e.dataTransfer.files[0]) setArquivo(e.dataTransfer.files[0])
   }
 
   async function enviar(e: FormEvent) {
     e.preventDefault()
+    if (enviando) return
     setMsg(null)
     if (!vendedorId) return falha('Escolha o vendedor.')
     if (!comprador.trim()) return falha('Informe o comprador.')
-    const p = parseNumeros(numeros)
-    if (!p.ok) return falha(p.erro)
+    if (numeros.length === 0) return falha('Escolha ao menos um número.')
     if (!dinheiro) {
       if (!arquivo) return falha('Anexe o comprovante')
       if (arquivo.size > MAX_BYTES) return falha('O comprovante deve ter no máximo 5 MB.')
@@ -57,7 +75,7 @@ export function RegistroVenda({ vendedores, onRegistrado }: Props) {
         }
       }
       const { error } = await supabase.rpc('registrar_venda', {
-        p_numeros: p.numeros,
+        p_numeros: numeros,
         p_vendedor_id: Number(vendedorId),
         p_comprador: comprador.trim(),
         p_pagamento: dinheiro ? 'dinheiro' : 'pix',
@@ -67,12 +85,11 @@ export function RegistroVenda({ vendedores, onRegistrado }: Props) {
         if (path) await supabase.storage.from('comprovantes').remove([path])
         return falha(error.message)
       }
-      setMsg({ ok: true, texto: `Registrado: números ${p.numeros.join(', ')}` })
+      setMsg({ ok: true, texto: `Registrado: números ${numeros.join(', ')}` })
       setComprador('')
-      setNumeros('')
+      setNumeros([])
       setDinheiro(false)
-      setArquivo(null)
-      setChaveArquivo((k) => k + 1)
+      limparArquivo()
       onRegistrado()
     } catch (err) {
       if (path) await supabase.storage.from('comprovantes').remove([path]).catch(() => {})
@@ -83,45 +100,95 @@ export function RegistroVenda({ vendedores, onRegistrado }: Props) {
   }
 
   return (
-    <form className="form" onSubmit={enviar}>
-      <Seletor
-        rotulo="Vendedor"
-        valor={vendedorId}
-        onChange={setVendedorId}
-        opcoes={vendedores.map((v) => ({ valor: String(v.id), rotulo: v.nome }))}
-      />
-      <label>
-        Comprador
-        <input value={comprador} onChange={(e) => setComprador(e.target.value)} />
-      </label>
-      <label>
-        Números
-        <input value={numeros} onChange={(e) => setNumeros(e.target.value)} placeholder="ex.: 2, 5, 24" />
-      </label>
-      <label className="linha">
-        <input type="checkbox" checked={dinheiro} onChange={(e) => alternarDinheiro(e.target.checked)} />
-        Pagamento em dinheiro
-      </label>
-      <div className={dinheiro ? 'bloqueado' : undefined}>
+    <form className="registro" onSubmit={enviar}>
+      <div className="form">
+        <Seletor
+          rotulo="Vendedor"
+          valor={vendedorId}
+          onChange={setVendedorId}
+          opcoes={vendedores.map((v) => ({ valor: String(v.id), rotulo: v.nome }))}
+        />
         <label>
-          Comprovante (imagem ou PDF, até 5 MB)
-          <input
-            key={chaveArquivo}
-            type="file"
-            accept="image/*,application/pdf"
-            disabled={dinheiro}
-            onChange={(e) => setArquivo(e.target.files?.[0] ?? null)}
-          />
+          Comprador
+          <input value={comprador} onChange={(e) => setComprador(e.target.value)} autoComplete="off" />
+        </label>
+        <div className="campo">
+          <span className="rotulo">Números</span>
+          {numeros.length > 0 && (
+            <ul className="chips" aria-label="Números escolhidos">
+              {numeros.map((n) => (
+                <li key={n}>
+                  {n}
+                  <button
+                    type="button"
+                    aria-label={`Remover ${n}`}
+                    onClick={() => setNumeros((ns) => ns.filter((x) => x !== n))}
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <EscolhaNumeros valor={numeros} onChange={setNumeros} />
+        </div>
+        <label className="linha">
+          <input type="checkbox" checked={dinheiro} onChange={(e) => alternarDinheiro(e.target.checked)} />
+          Pagamento em dinheiro
         </label>
       </div>
-      <button type="submit" disabled={enviando}>
-        {enviando ? 'Registrando…' : 'Registrar venda'}
-      </button>
-      {msg && (
-        <p role={msg.ok ? 'status' : 'alert'} className={msg.ok ? 'ok' : 'aviso'}>
-          {msg.texto}
-        </p>
-      )}
+
+      <div className="form lateral">
+        <div className={dinheiro ? 'bloqueado' : undefined}>
+          <label
+            className={`zona${arrastando ? ' arrastando' : ''}`}
+            onDragOver={(e) => {
+              e.preventDefault()
+              if (!dinheiro) setArrastando(true)
+            }}
+            onDragLeave={() => setArrastando(false)}
+            onDrop={soltar}
+          >
+            Comprovante (imagem ou PDF, até 5 MB)
+            <input
+              key={chaveArquivo}
+              type="file"
+              className="sr"
+              accept="image/*,application/pdf"
+              disabled={dinheiro}
+              onChange={(e) => setArquivo(e.target.files?.[0] ?? null)}
+            />
+            {previa && <img src={previa} alt="" className="previa" />}
+            <span className="zona-texto">
+              {dinheiro
+                ? 'Não precisa: pagamento em dinheiro'
+                : arquivo
+                  ? arquivo.name
+                  : 'Arraste o arquivo aqui ou toque para escolher'}
+            </span>
+          </label>
+        </div>
+
+        <dl className="resumo">
+          <dt>Vendedor</dt>
+          <dd>{vendedor?.nome ?? '—'}</dd>
+          <dt>Comprador</dt>
+          <dd>{comprador.trim() || '—'}</dd>
+          <dt>Números</dt>
+          <dd>{numeros.length ? `${numeros.join(', ')} (${numeros.length})` : '—'}</dd>
+          <dt>Pagamento</dt>
+          <dd>{dinheiro ? 'Dinheiro' : 'Pix'}</dd>
+        </dl>
+
+        <button type="submit" disabled={enviando}>
+          {enviando ? 'Registrando…' : 'Registrar venda'}
+        </button>
+        {msg && (
+          <p role={msg.ok ? 'status' : 'alert'} className={msg.ok ? 'ok' : 'aviso'}>
+            {msg.texto}
+          </p>
+        )}
+      </div>
     </form>
   )
 }

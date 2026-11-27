@@ -6,10 +6,14 @@ const m = vi.hoisted(() => ({
   upload: vi.fn(),
   remove: vi.fn(),
   rpc: vi.fn(),
+  vendidos: [] as number[],
 }))
 vi.mock('../lib/supabase', () => ({
   supabase: {
     rpc: m.rpc,
+    from: () => ({
+      select: () => Promise.resolve({ data: m.vendidos.map((numero) => ({ numero })), error: null }),
+    }),
     storage: { from: () => ({ upload: m.upload, remove: m.remove }) },
   },
 }))
@@ -19,11 +23,17 @@ import { RegistroVenda } from './RegistroVenda'
 const vendedores = [{ id: 7, nome: 'Ana' }]
 const foto = () => new File(['x'], 'comp.png', { type: 'image/png' })
 
-async function preencher(user: ReturnType<typeof userEvent.setup>, numeros = '5, 2') {
+async function escolher(user: ReturnType<typeof userEvent.setup>, numeros: number[]) {
+  await user.click(screen.getByRole('button', { name: /escolher números|alterar números/i }))
+  for (const n of numeros) await user.click(await screen.findByLabelText(String(n)))
+  await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+}
+
+async function preencher(user: ReturnType<typeof userEvent.setup>, numeros = [5, 2]) {
   await user.click(screen.getByRole('combobox', { name: 'Vendedor' }))
   await user.click(screen.getByRole('option', { name: 'Ana' }))
   await user.type(screen.getByLabelText('Comprador'), 'Beto')
-  await user.type(screen.getByLabelText('Números'), numeros)
+  await escolher(user, numeros)
 }
 
 beforeEach(() => {
@@ -31,6 +41,7 @@ beforeEach(() => {
   m.upload.mockResolvedValue({ error: null })
   m.remove.mockResolvedValue({ error: null })
   m.rpc.mockResolvedValue({ error: null })
+  m.vendidos = []
 })
 
 describe('RegistroVenda', () => {
@@ -71,14 +82,38 @@ describe('RegistroVenda', () => {
     expect(m.rpc).not.toHaveBeenCalled()
   })
 
-  it('números inválidos não enviam', async () => {
+  it('sem números não envia', async () => {
     const user = userEvent.setup()
     render(<RegistroVenda vendedores={vendedores} onRegistrado={() => {}} />)
     await user.click(screen.getByLabelText('Pagamento em dinheiro'))
-    await preencher(user, '999')
+    await preencher(user, [])
     await user.click(screen.getByRole('button', { name: /registrar/i }))
-    expect(await screen.findByText(/Número inválido: 999/)).toBeInTheDocument()
+    expect(await screen.findByText('Escolha ao menos um número.')).toBeInTheDocument()
     expect(m.rpc).not.toHaveBeenCalled()
+  })
+
+  it('modal trava os vendidos, confirma em chips e envia os escolhidos ordenados', async () => {
+    m.vendidos = [3]
+    const user = userEvent.setup()
+    render(<RegistroVenda vendedores={vendedores} onRegistrado={() => {}} />)
+    await user.click(screen.getByRole('button', { name: 'Escolher números' }))
+    expect(await screen.findByLabelText('3 vendido')).toBeDisabled()
+    await user.click(screen.getByLabelText('9'))
+    await user.click(screen.getByLabelText('4'))
+    await user.click(screen.getByLabelText('1'))
+    expect(screen.getByText('3 selecionado(s)')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+    expect(screen.queryByRole('button', { name: 'Confirmar' })).toBeNull()
+    const chips = screen.getByRole('list', { name: 'Números escolhidos' })
+    expect(chips).toHaveTextContent('1×4×9×')
+    await user.click(screen.getByRole('button', { name: 'Remover 4' }))
+    await user.click(screen.getByRole('combobox', { name: 'Vendedor' }))
+    await user.click(screen.getByRole('option', { name: 'Ana' }))
+    await user.type(screen.getByLabelText('Comprador'), 'Beto')
+    await user.click(screen.getByLabelText('Pagamento em dinheiro'))
+    await user.click(screen.getByRole('button', { name: /registrar/i }))
+    await waitFor(() => expect(m.rpc).toHaveBeenCalled())
+    expect(m.rpc.mock.calls[0][1].p_numeros).toEqual([1, 9])
   })
 
   it('arquivo grande ou de tipo errado não envia', async () => {
