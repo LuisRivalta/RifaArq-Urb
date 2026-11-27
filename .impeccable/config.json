@@ -1,0 +1,59 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "docs/superpowers/specs/2026-11-27-visual-aprovado.html"
+        ],
+        "createdAt": "2026-11-27T17:24:45.110Z",
+        "reason": "user confirmed: aprovou a prévia com 'Sorte' em degradê"
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-11-27T17:24:45.443Z",
+        "reason": "user confirmed: aprovou a prévia com Inter"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "docs/superpowers/specs/2026-11-27-visual-aprovado.html"
+        ],
+        "createdAt": "2026-11-27T17:24:45.762Z",
+        "reason": "arquivo de referência; brilho vem de CSS de paletas descartadas que ficou no arquivo"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "docs/superpowers/specs/2026-11-27-layout-comissao-aprovado.html"
+        ],
+        "createdAt": "2026-11-27T17:58:12.978Z",
+        "reason": "prévia estática de referência, não é o site; o app real é cobrado por AA e revisão"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/superpowers/specs/2026-11-27-layout-comissao-aprovado.html"
+        ],
+        "createdAt": "2026-11-27T17:58:13.375Z",
+        "reason": "prévia estática de referência, não é o site; o app real é cobrado por AA e revisão"
+      },
+      {
+        "rule": "skipped-heading",
+        "value": "*",
+        "files": [
+          "docs/superpowers/specs/2026-11-27-layout-comissao-aprovado.html"
+        ],
+        "createdAt": "2026-11-27T17:58:13.753Z",
+        "reason": "prévia estática de referência, não é o site; o app real é cobrado por AA e revisão"
+      }
+    ]
+  }
+}
