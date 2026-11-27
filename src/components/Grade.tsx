@@ -23,7 +23,7 @@ export function Grade({ vendidos }: { vendidos: Set<number> }) {
       </ol>
       <p className="legenda" aria-hidden="true">
         <span><span className="sw" /> livre</span>
-        <span><span className="x">✕</span> vendido</span>
+        <span><span className="sw vendido" /> vendido</span>
       </p>
     </section>
   )

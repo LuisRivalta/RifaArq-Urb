@@ -17,10 +17,6 @@
   --borda: #d6e3ee;
   --painel: rgba(255, 255, 255, 0.7);
   --erro: #b3261e;
-  --x-vendido: #b42318;
-  --vendido-texto: #3f5168;
-  --livre: linear-gradient(145deg, rgba(15, 47, 138, 0.13), rgba(20, 179, 173, 0.13));
-  --livre-borda: rgba(15, 47, 138, 0.25);
   --ok: #0e7f86;
   --aba: #0e7f86;
   --fonte: 'Inter', system-ui, sans-serif;
@@ -37,10 +33,6 @@
     --texto: #e6f2f7;
     --suave: #86a3bd;
     --realce: #7fe6d6;
-    --x-vendido: #e5484d;
-    --vendido-texto: #86a3bd;
-    --livre: linear-gradient(145deg, rgba(30, 79, 216, 0.14), rgba(56, 212, 196, 0.14));
-    --livre-borda: rgba(56, 212, 196, 0.25);
     --degrade-botao: linear-gradient(145deg, #1e4fd8, #0e7f86);
     --bloqueio: rgba(0, 0, 0, 0.5);
     --destaque: #7fe6d6;
@@ -96,17 +88,12 @@ h3, .contador, caption { margin: 0 0 12px; font-size: 0.75rem; font-weight: 400;
 .grade { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); }
 .lote {
   aspect-ratio: 1; display: grid; place-items: center; font-size: 0.8rem; border-radius: 8px; position: relative; overflow: hidden;
-  background: var(--livre); color: var(--texto); font-weight: 600; border: 1px solid var(--livre-borda);
+  background: var(--celula); color: var(--suave); font-weight: 600; border: 1px solid var(--borda);
 }
-.lote.vendido { color: var(--vendido-texto); font-weight: 400; background: var(--bloqueio); border-color: var(--borda); }
-.lote.vendido::before, .lote.vendido::after {
-  content: ''; position: absolute; left: 50%; top: 50%; width: 130%; height: 3px; border-radius: 2px;
-  background: var(--x-vendido); transform: translate(-50%, -50%) rotate(45deg);
-}
-.lote.vendido::after { transform: translate(-50%, -50%) rotate(-45deg); }
+.lote.vendido { background: var(--degrade-botao); color: #fff; font-weight: 700; border-color: transparent; }
 .legenda { margin: 12px 0 0; font-size: 0.75rem; color: var(--suave); display: flex; gap: 14px; align-items: center; }
-.legenda .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; background: var(--livre); border: 1px solid var(--livre-borda); }
-.legenda .x { color: var(--x-vendido); font-weight: 700; }
+.legenda .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; background: var(--celula); border: 1px solid var(--borda); }
+.legenda .sw.vendido { background: var(--degrade-botao); border-color: transparent; }
 .rodape-publico { display: flex; justify-content: center; margin-top: 8px; }
 button.discreto { font-size: 0.8rem; padding: 6px 14px; min-height: 0; }
 .modal-ranking { padding: 8px 18px 18px; overflow-y: auto; flex: 1; min-height: 0; }
