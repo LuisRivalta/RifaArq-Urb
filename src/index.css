@@ -378,4 +378,7 @@ main > .acesso-comissao { display: flex; width: fit-content; margin: 4px auto 0;
 .acesso-comissao:hover { text-decoration: underline; }
 .acesso-comissao:focus-visible { outline: 2px solid var(--realce); outline-offset: 2px; }
 .podio-avatares { max-width: 100%; overflow: hidden; }
-.avatar-mais { font-size: 0.75rem; }
+/* lotado: 3 x 36px - 2 x 12px = 84px, cabe em ~100px (celular) e 150px */
+.podio-avatares.lotado .avatar { width: 36px; height: 36px; font-size: 0.8rem; }
+.podio-avatares.lotado .avatar + .avatar { margin-left: -12px; }
+.podio-avatares .avatar.avatar-mais { background: var(--tinta); color: var(--texto); font-size: 0.75rem; }

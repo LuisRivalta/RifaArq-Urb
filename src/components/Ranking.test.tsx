@@ -63,12 +63,12 @@ describe('Ranking', () => {
     expect(screen.queryByText('Prêmio R$ 50')).not.toBeInTheDocument()
   })
 
-  it('muitos empatados: até 3 avatares e +N, nomes acessíveis', () => {
+  it('muitos empatados: 2 avatares e +N, nomes acessíveis', () => {
     const nomes = ['Ana', 'Bia', 'Caio', 'Duda', 'Edu']
     render(<Ranking linhas={nomes.map((vendedor) => ({ vendedor, quantidade: 4 }))} />)
     const degrau = screen.getByTestId('podio-1')
-    expect(degrau.querySelectorAll('.avatar')).toHaveLength(4)
-    expect(within(degrau).getByText('+2')).toBeInTheDocument()
+    expect(degrau.querySelectorAll('.avatar:not(.avatar-mais)')).toHaveLength(2)
+    expect(within(degrau).getByText('+3')).toBeInTheDocument()
     expect(screen.getByText('1º lugar, Ana e Bia e Caio e Duda e Edu, 4 números, prêmio de R$ 50')).toBeInTheDocument()
   })
 })

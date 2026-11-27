@@ -45,11 +45,11 @@ export function Ranking({ linhas }: { linhas: Linha[] }) {
             </span>
             <div aria-hidden="true" className="podio-conteudo">
               {p === 1 && <Coroa />}
-              <div className="podio-avatares">
-                {membros.slice(0, 3).map((m, j) => (
+              <div className={`podio-avatares${membros.length > 2 ? ' lotado' : ''}`}>
+                {(membros.length > 2 ? membros.slice(0, 2) : membros).map((m, j) => (
                   <span key={`${j}-${m.vendedor}`} className="avatar">{iniciais(m.vendedor)}</span>
                 ))}
-                {membros.length > 3 && <span className="avatar avatar-mais">+{membros.length - 3}</span>}
+                {membros.length > 2 && <span className="avatar avatar-mais">+{membros.length - 2}</span>}
               </div>
               <span className="podio-nome">{membros.map((m) => m.vendedor).join(', ')}</span>
               <span className="podio-qtd">{numeros(membros[0].quantidade)}</span>
