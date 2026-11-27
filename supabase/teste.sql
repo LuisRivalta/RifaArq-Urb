@@ -9,12 +9,18 @@ declare
   msg text;
   n int;
   cols int;
+  base int;
+  base_nv int;
+  base_rk int;
 begin
   -- usuario de teste (rollback desfaz)
   insert into auth.users (id) values (u);
   perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true);
   set local role authenticated;
 
+  select count(*) into base from vendas;
+  select count(*) into base_nv from numeros_vendidos;
+  select count(*) into base_rk from ranking;
   insert into vendedores (nome) values ('Teste') returning id into vend;
 
   -- 271 e 0 recusados
@@ -33,10 +39,21 @@ begin
   begin perform registrar_venda('{1}', vend, 'X', 'dinheiro', 'a.pdf'); ok := true; exception when others then null; end;
   assert not ok, 'dinheiro com comprovante deveria ser recusado';
 
+  -- lista vazia, nula ou com repetido recusada
+  ok := false;
+  begin perform registrar_venda('{}', vend, 'X', 'dinheiro', null); ok := true; exception when others then null; end;
+  assert not ok, 'lista vazia deveria ser recusada';
+  ok := false;
+  begin perform registrar_venda(null, vend, 'X', 'dinheiro', null); ok := true; exception when others then null; end;
+  assert not ok, 'lista nula deveria ser recusada';
+  ok := false;
+  begin perform registrar_venda('{3,3}', vend, 'X', 'dinheiro', null); ok := true; exception when others then null; end;
+  assert not ok, 'numero repetido deveria ser recusado';
+
   -- lote valido grava 3 linhas
   perform registrar_venda('{2,5,24}', vend, 'Ana', 'dinheiro', null);
   select count(*) into n from vendas;
-  assert n = 3, 'esperava 3 vendas, tem ' || n;
+  assert n = base + 3, 'esperava +3 vendas, tem ' || (n - base);
 
   -- lote com numero ja vendido: falha, mensagem cita 5, o 7 nao fica
   msg := null;
@@ -63,11 +80,20 @@ begin
   begin perform count(*) from sorteios; ok := true; exception when others then null; end;
   assert not ok, 'anon nao deveria ler sorteios';
   select count(*) into n from ranking;
-  assert n >= 1, 'anon deveria ler ranking';
+  assert n = base_rk + 1, 'anon deveria ler ranking (+1 vendedor)';
   select count(*) into n from numeros_vendidos;
-  assert n = 3, 'anon deveria ver 3 numeros vendidos';
+  assert n = base_nv + 3, 'anon deveria ver +3 numeros vendidos';
+  ok := false;
+  begin delete from numeros_vendidos; ok := true; exception when others then null; end;
+  assert not ok, 'anon nao deveria apagar via numeros_vendidos';
+  ok := false;
+  begin update numeros_vendidos set numero = 99; ok := true; exception when others then null; end;
+  assert not ok, 'anon nao deveria alterar via numeros_vendidos';
+  ok := false;
+  begin insert into numeros_vendidos (numero) values (99); ok := true; exception when others then null; end;
+  assert not ok, 'anon nao deveria inserir via numeros_vendidos';
   select count(*) into n from resultado;
-  assert n = 1, 'anon deveria ver o resultado';
+  assert n >= 1, 'anon deveria ver o resultado';
   reset role;
 
   select count(*) into cols from information_schema.columns

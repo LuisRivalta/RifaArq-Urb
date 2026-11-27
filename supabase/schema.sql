@@ -1,4 +1,4 @@
--- Lote da Sorte: schema. Rodar no SQL Editor do Supabase (Postgres 15+).
+-- Lote da Sorte: schema. Rodar uma vez, em projeto novo, no SQL Editor do Supabase (Postgres 15+).
 
 create table public.vendedores (
   id bigint generated always as identity primary key,
@@ -54,6 +54,13 @@ as $$
 declare
   v_ja int[];
 begin
+  if p_numeros is null or cardinality(p_numeros) = 0 then
+    raise exception 'Informe ao menos um número.';
+  end if;
+  if (select count(distinct n) from unnest(p_numeros) as n) <> cardinality(p_numeros) then
+    raise exception 'Há números repetidos na lista.';
+  end if;
+
   select array_agg(numero order by numero) into v_ja
     from public.vendas where numero = any(p_numeros);
   if v_ja is not null then
@@ -86,10 +93,12 @@ create or replace view public.resultado with (security_invoker = false) as
   join public.vendas v on v.id = s.venda_id
   join public.vendedores ve on ve.id = v.vendedor_id;
 
+revoke all on public.numeros_vendidos, public.ranking, public.resultado from anon, authenticated, public;
 grant select on public.numeros_vendidos, public.ranking, public.resultado to anon, authenticated;
 
 -- Storage: bucket privado para comprovantes.
-insert into storage.buckets (id, name, public) values ('comprovantes', 'comprovantes', false)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+  values ('comprovantes', 'comprovantes', false, 5242880, array['image/*', 'application/pdf'])
   on conflict (id) do nothing;
 
 create policy comprovantes_insert on storage.objects for insert to authenticated
