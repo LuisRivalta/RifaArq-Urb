@@ -81,9 +81,7 @@ export default function Publica() {
           Número sorteado: <b>{resultado.numero}</b> — vendido por {resultado.vendedor}
         </p>
       )}
-      <div className="conteudo">
-        <Grade vendidos={vendidos} />
-      </div>
+      <Grade vendidos={vendidos} />
       <div className="rodape-publico">
         <button type="button" ref={botao} className="secundario discreto" onClick={() => setAberto(true)}>
           Ver ranking

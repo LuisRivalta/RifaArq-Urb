@@ -69,8 +69,10 @@ export function RankingComissao() {
                 <tr key={l.nome + i} className={pos[i] === 1 ? 'lider' : undefined}>
                   <td data-rotulo="Pos.">{pos[i]}º</td>
                   <td data-rotulo="Vendedor">
-                    {l.nome}
-                    {pos[i] === 1 && <span className="premio">Prêmio R$ 50</span>}
+                    <span>
+                      {l.nome}
+                      {pos[i] === 1 && <span className="premio">Prêmio R$ 50</span>}
+                    </span>
                   </td>
                   <td data-rotulo="Total">{l.total}</td>
                   <td data-rotulo="Pix">{l.pix}</td>

@@ -17,9 +17,10 @@
   --borda: #d6e3ee;
   --painel: rgba(255, 255, 255, 0.7);
   --erro: #b3261e;
-  --x-vendido: #d13438;
-  --livre: linear-gradient(145deg, rgba(15, 47, 138, 0.3), rgba(20, 179, 173, 0.3));
-  --livre-borda: rgba(15, 47, 138, 0.35);
+  --x-vendido: #b42318;
+  --vendido-texto: #3f5168;
+  --livre: linear-gradient(145deg, rgba(15, 47, 138, 0.13), rgba(20, 179, 173, 0.13));
+  --livre-borda: rgba(15, 47, 138, 0.25);
   --ok: #0e7f86;
   --aba: #0e7f86;
   --fonte: 'Inter', system-ui, sans-serif;
@@ -37,8 +38,9 @@
     --suave: #86a3bd;
     --realce: #7fe6d6;
     --x-vendido: #e5484d;
-    --livre: linear-gradient(145deg, rgba(30, 79, 216, 0.35), rgba(56, 212, 196, 0.35));
-    --livre-borda: rgba(56, 212, 196, 0.4);
+    --vendido-texto: #86a3bd;
+    --livre: linear-gradient(145deg, rgba(30, 79, 216, 0.14), rgba(56, 212, 196, 0.14));
+    --livre-borda: rgba(56, 212, 196, 0.25);
     --degrade-botao: linear-gradient(145deg, #1e4fd8, #0e7f86);
     --bloqueio: rgba(0, 0, 0, 0.5);
     --destaque: #7fe6d6;
@@ -79,7 +81,6 @@ h1, h2, .nome { font-family: var(--fonte-titulo); }
 .stat { text-align: right; font-size: 0.75rem; color: var(--suave); }
 .stat b { display: block; font: 500 2.4rem var(--fonte-titulo); letter-spacing: 0; color: var(--destaque); }
 
-.conteudo { display: grid; gap: 32px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 761px) {
   .pagina { padding: 48px 40px; }
   .nome { font-size: 3.25rem; }
@@ -94,11 +95,10 @@ h3, .contador, caption { margin: 0 0 12px; font-size: 0.75rem; font-weight: 400;
 
 .grade { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); }
 .lote {
-  aspect-ratio: 1; display: grid; place-items: center; font-size: 0.8rem; border-radius: 8px;
-  background: var(--celula); color: var(--celula-texto); border: 1px solid var(--borda);
+  aspect-ratio: 1; display: grid; place-items: center; font-size: 0.8rem; border-radius: 8px; position: relative; overflow: hidden;
+  background: var(--livre); color: var(--texto); font-weight: 600; border: 1px solid var(--livre-borda);
 }
-.lote { position: relative; overflow: hidden; background: var(--livre); border-color: var(--livre-borda); color: var(--texto); font-weight: 600; }
-.lote.vendido { color: var(--suave); font-weight: 400; background: var(--bloqueio); border-color: var(--borda); }
+.lote.vendido { color: var(--vendido-texto); font-weight: 400; background: var(--bloqueio); border-color: var(--borda); }
 .lote.vendido::before, .lote.vendido::after {
   content: ''; position: absolute; left: 50%; top: 50%; width: 130%; height: 3px; border-radius: 2px;
   background: var(--x-vendido); transform: translate(-50%, -50%) rotate(45deg);
@@ -108,7 +108,7 @@ h3, .contador, caption { margin: 0 0 12px; font-size: 0.75rem; font-weight: 400;
 .legenda .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; background: var(--livre); border: 1px solid var(--livre-borda); }
 .legenda .x { color: var(--x-vendido); font-weight: 700; }
 .rodape-publico { display: flex; justify-content: center; margin-top: 8px; }
-button.discreto { font-size: 0.8rem; padding: 6px 14px; min-height: 0; opacity: 0.8; }
+button.discreto { font-size: 0.8rem; padding: 6px 14px; min-height: 0; }
 .modal-ranking { padding: 8px 18px 18px; overflow-y: auto; flex: 1; min-height: 0; }
 
 .ranking { width: 100%; border-collapse: collapse; }
@@ -324,9 +324,9 @@ button.escolha-botao:hover { border-color: var(--realce); color: var(--realce); 
 .ranking-topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .ranking-topo p { margin: 0; }
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.tabela tr.lider td:first-child { box-shadow: inset 3px 0 0 var(--aba); }
+.tabela tr.lider td { background: color-mix(in srgb, var(--aba) 12%, transparent); }
 .premio { display: inline-block; margin-left: 10px; padding: 2px 8px; border: 1px solid var(--aba); border-radius: 999px; color: var(--realce); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.04em; text-transform: none; white-space: nowrap; }
 @media (max-width: 640px) {
-  .cartoes tr.lider { border-color: var(--aba); box-shadow: inset 3px 0 0 var(--aba); }
-  .tabela tr.lider td:first-child { box-shadow: none; }
+  .cartoes tr.lider { border-color: var(--aba); }
+  .tabela tr.lider td { background: none; }
 }
