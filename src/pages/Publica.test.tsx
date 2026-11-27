@@ -26,4 +26,8 @@ describe('Publica', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ver ranking' }))
     expect(await screen.findByText(/1º lugar, Ana/)).toBeInTheDocument()
   })
+  it('tem acesso discreto à área da comissão', async () => {
+    render(<Publica />)
+    expect(screen.getByRole('link', { name: 'Área da comissão' })).toHaveAttribute('href', '#/comissao')
+  })
 })

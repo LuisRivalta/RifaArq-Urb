@@ -14,6 +14,7 @@ export function Login() {
 
   return (
     <form className="form" onSubmit={entrar}>
+      <a href="#/" className="acesso-comissao">← Voltar para a rifa</a>
       <h1>Comissão</h1>
       <label>
         E-mail

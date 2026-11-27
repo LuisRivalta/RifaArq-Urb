@@ -367,3 +367,10 @@ button.escolha-botao:hover { border-color: var(--realce); color: var(--realce); 
   .ranking-linha .avatar { width: 30px; height: 30px; font-size: 0.72rem; }
 }
 @media (prefers-reduced-motion: reduce) { .podio-degrau, .ranking-barra > span { animation: none; } }
+
+.acesso-comissao {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 12px;
+  color: var(--suave); font-size: 0.78rem; text-decoration: none; align-self: center;
+}
+main > .acesso-comissao { display: flex; width: fit-content; margin: 4px auto 0; }
+.acesso-comissao:hover { text-decoration: underline; }
