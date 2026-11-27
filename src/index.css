@@ -384,7 +384,10 @@ main > .acesso-comissao { display: flex; width: fit-content; margin: 4px auto 0;
 .podio-avatares .avatar.avatar-mais { background: var(--tinta); color: var(--texto); font-size: 0.75rem; }
 
 .compartilhar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; margin-bottom: 12px; }
-.compartilhar button { display: inline-flex; align-items: center; gap: 8px; }
+.compartilhar .compartilhar { display: contents; }
+.compartilhar .contador { margin: 0; }
+.compartilhar button:not(.discreto) { min-height: 44px; }
+.compartilhar button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .compartilhar .aviso { flex-basis: 100%; }
 .topo-acoes { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 12px; }
 .link-publica { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; font-size: 0.8rem; color: var(--suave); text-decoration: none; }
