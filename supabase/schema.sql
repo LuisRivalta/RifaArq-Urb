@@ -102,11 +102,14 @@ grant select on public.numeros_vendidos, public.ranking, public.resultado to ano
 
 -- Storage: bucket privado para comprovantes.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-  values ('comprovantes', 'comprovantes', false, 5242880, array['image/*', 'application/pdf'])
-  on conflict (id) do nothing;
+  values ('comprovantes', 'comprovantes', false, 5242880,
+          array['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'application/pdf'])
+  on conflict (id) do update
+    set allowed_mime_types = excluded.allowed_mime_types, file_size_limit = excluded.file_size_limit;
 
+-- Upload só com nome <uuid>.<ext conhecida>; sem política de UPDATE (arquivos imutáveis).
 create policy comprovantes_insert on storage.objects for insert to authenticated
-  with check (bucket_id = 'comprovantes');
+  with check (bucket_id = 'comprovantes' and name ~ '^[0-9a-f-]{36}\.(jpg|png|webp|heic|pdf)$');
 create policy comprovantes_select on storage.objects for select to authenticated
   using (bucket_id = 'comprovantes');
 create policy comprovantes_delete on storage.objects for delete to authenticated

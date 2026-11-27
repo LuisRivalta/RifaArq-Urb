@@ -36,6 +36,13 @@ Se você fez qualquer venda ou sorteio de teste, limpe tudo antes de compartilha
 
 Depois disso, compartilhe o link com o grupo.
 
+## Segurança dos comprovantes
+- Só são aceitos foto (JPG, PNG, WEBP, HEIC/HEIF do iPhone) ou PDF, até 5 MB. O app confere os primeiros bytes do arquivo (a "assinatura"), não só o nome: um arquivo renomeado ou um SVG é recusado.
+- O nome salvo é sorteado (`<código>.jpg|png|webp|heic|pdf`) e o banco só aceita esse formato. Arquivo enviado não pode ser alterado, só apagado pela comissão.
+- O bucket é privado: o botão de ver gera um link que vale 60 segundos.
+
+**Banco criado antes de 27/11/2026? Rode a migração uma vez:** no **SQL Editor**, cole o conteúdo de `supabase/migracao-2026-11-27-comprovantes.sql` e clique em **Run**. Pode rodar de novo sem problema. Quem criou o banco depois disso já está com tudo pelo `schema.sql`.
+
 ## Rodar no computador (só para quem for mexer no código)
 1. Copie `.env.example` para `.env` e preencha as duas variáveis (as mesmas do passo 4).
 2. `npm install` e depois `npm run dev`.
