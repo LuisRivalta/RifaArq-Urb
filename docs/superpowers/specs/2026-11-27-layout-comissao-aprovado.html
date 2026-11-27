@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comissão · prévia B+C</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}
+:root{--txt:#e6f2f7;--sua:#86a3bd;--lin:#ffffff14;--card:#ffffff08;--camp:#ffffff0d;--ac:#7fe6d6;--grad:linear-gradient(135deg,#1e4fd8,#0e7f86)}
+body{background:#999;font-family:Inter,sans-serif;padding:24px 16px;color:var(--txt)}
+.t{font:600 14px Inter;letter-spacing:.2em;text-transform:uppercase;color:#222;max-width:1150px;margin:0 auto 16px}
+.v{max-width:1150px;margin:0 auto 48px;border-radius:14px;overflow:hidden;box-shadow:0 10px 40px #0004}
+.lbl{font:600 13px Inter;padding:10px 16px;background:#222;color:#fff}
+.app{background:linear-gradient(150deg,#061230,#071f44 50%,#073848)}
+h1{font:700 30px 'Playfair Display',serif}
+small{display:block;font-size:11px;letter-spacing:.25em;text-transform:uppercase;color:var(--sua);margin-top:4px}
+label{display:block;font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--sua);margin-bottom:6px}
+.campo{height:44px;border-radius:10px;background:var(--camp);border:1px solid var(--lin);display:flex;align-items:center;padding:0 12px;color:var(--txt);font-size:15px;justify-content:space-between}
+.btn{height:46px;border:0;border-radius:10px;background:var(--grad);color:#fff;font:700 13px Inter;letter-spacing:.15em;text-transform:uppercase;padding:0 24px}
+.out{height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--lin);background:transparent;color:var(--sua);font:600 12px Inter;letter-spacing:.1em;text-transform:uppercase}
+.link{color:var(--ac);font-size:13px;font-weight:600}
+header{display:flex;justify-content:space-between;align-items:center;padding:22px 32px}
+.tabs{display:flex;gap:28px;padding:0 32px;border-bottom:1px solid var(--lin);overflow-x:auto}
+.tabs a{padding:14px 0;font-size:14px;font-weight:500;color:var(--sua);border-bottom:2px solid transparent;white-space:nowrap}
+.tabs a.on{color:var(--txt);border-color:#38d4c4}
+main{padding:28px 32px;display:grid;grid-template-columns:1fr 340px;gap:24px;align-items:start}
+.cartao{background:var(--card);border:1px solid var(--lin);border-radius:16px;overflow:hidden}
+.cartao section{padding:22px 24px;border-bottom:1px solid var(--lin)}
+.cartao section:last-child{border:0}
+.cartao h3{font-size:13px;font-weight:600;color:var(--ac);letter-spacing:.12em;text-transform:uppercase;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:6px 12px;border-radius:99px;background:#1e4fd833;border:1px solid #38d4c455;font-size:14px}
+.seg{display:inline-flex;background:var(--camp);border:1px solid var(--lin);border-radius:10px;padding:3px;margin-bottom:14px}
+.seg b{padding:9px 20px;border-radius:8px;font-size:14px;font-weight:600;color:var(--sua)}
+.seg b.on{background:#ffffff1f;color:var(--txt)}
+.drop{border:1.5px dashed #ffffff30;border-radius:12px;padding:26px;text-align:center;color:var(--sua);font-size:14px}
+.recibo{background:#f3f7fd;color:#0d1b3d;border-radius:16px;padding:22px}
+.recibo h4{font:700 22px 'Playfair Display',serif}
+.recibo small{color:#5a6f86;margin-bottom:14px}
+.res div{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #0d1b3d1a;font-size:14px}
+.res span{color:#5a6f86;font-size:11px;letter-spacing:.15em;text-transform:uppercase}
+.tot{font:700 13px Inter;margin:14px 0}
+.recibo .btn{width:100%}
+/* celular */
+.fone{width:380px;margin:0 auto;border-radius:32px;border:10px solid #111;overflow:hidden;position:relative;height:760px}
+.fone .app{height:100%;overflow:auto;padding-bottom:90px}
+.fone header,.fone .tabs{padding-left:16px;padding-right:16px}
+.fone h1{font-size:24px}
+.fone main{grid-template-columns:1fr;padding:16px}
+.fone .dois{grid-template-columns:1fr}
+.fone .cartao section{padding:18px 16px}
+.fone .recibo{display:none}
+.barra{position:absolute;left:0;right:0;bottom:0;background:#061230ee;backdrop-filter:blur(8px);border-top:1px solid var(--lin);padding:12px 16px;display:flex;gap:12px;align-items:center}
+.barra span{flex:1;font-size:13px;color:var(--sua);line-height:1.3}
+.barra b{color:var(--txt);font-weight:600}
+.barra .btn{padding:0 16px;height:44px;font-size:12px}
+.wrap{background:#bbb;padding:32px 0}
+</style></head><body>
+<h1 class="t">Prévia: mistura do B com o C</h1>
+
+<section class="v"><div class="lbl">Computador</div><div class="app">
+ <header><div><h1>Comissão</h1><small>Lote da Sorte · área restrita</small></div><button class="out">Sair</button></header>
+ <nav class="tabs"><a class="on">Registrar</a><a>Vendas</a><a>Vendedores</a><a>Sorteio</a></nav>
+ <main>
+  <div class="cartao">
+   <section><h3>Quem</h3><div class="dois">
+    <div><label>Vendedor</label><div class="campo">Felipe <span style="color:var(--ac)">⌄</span></div></div>
+    <div><label>Comprador</label><div class="campo">Rebeca</div></div></div></section>
+   <section><h3>Números <span class="link">Escolher números →</span></h3><div class="chips"><span class="chip">2 ×</span><span class="chip">5 ×</span><span class="chip">24 ×</span></div></section>
+   <section><h3>Pagamento</h3><div class="seg"><b class="on">Pix</b><b>Dinheiro</b></div><div class="drop">Arraste o comprovante aqui ou clique para escolher<br><span style="font-size:12px">Imagem ou PDF, até 5 MB</span></div></section>
+  </div>
+  <aside class="recibo"><h4>Resumo</h4><small>Confira antes de registrar</small>
+   <div class="res"><div><span>Vendedor</span>Felipe</div><div><span>Comprador</span>Rebeca</div><div><span>Números</span>2, 5, 24</div><div><span>Pagamento</span>Pix</div></div>
+   <div class="tot">3 números</div><button class="btn">Registrar venda</button></aside>
+ </main></div></section>
+
+<section class="v"><div class="lbl">Celular</div><div class="wrap"><div class="fone"><div class="app">
+ <header><div><h1>Comissão</h1><small>Lote da Sorte</small></div><button class="out">Sair</button></header>
+ <nav class="tabs"><a class="on">Registrar</a><a>Vendas</a><a>Vendedores</a><a>Sorteio</a></nav>
+ <main><div class="cartao">
+   <section><h3>Quem</h3><div class="dois">
+    <div><label>Vendedor</label><div class="campo">Felipe <span style="color:var(--ac)">⌄</span></div></div>
+    <div><label>Comprador</label><div class="campo">Rebeca</div></div></div></section>
+   <section><h3>Números <span class="link">Escolher →</span></h3><div class="chips"><span class="chip">2 ×</span><span class="chip">5 ×</span><span class="chip">24 ×</span></div></section>
+   <section><h3>Pagamento</h3><div class="seg"><b>Pix</b><b class="on">Dinheiro</b></div><div class="drop" style="opacity:.4;filter:grayscale(1)">Comprovante não é necessário<br>no pagamento em dinheiro</div></section>
+ </div></main></div>
+ <div class="barra"><span><b>Felipe → Rebeca</b><br>3 números · Dinheiro</span><button class="btn">Registrar</button></div>
+</div></div></section>
+</body></html>
