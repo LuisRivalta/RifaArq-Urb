@@ -99,6 +99,7 @@ export function EscolhaNumeros({ valor, onChange, desabilitado }: Props) {
             {vendidos === null ? (
               <p>Carregando…</p>
             ) : (
+              <div className="escolha-rolagem">
               <fieldset className="escolha">
                 <legend className="sr">Números de 1 a {TOTAL_NUMEROS}</legend>
                 {TODOS.map((n) => {
@@ -117,6 +118,7 @@ export function EscolhaNumeros({ valor, onChange, desabilitado }: Props) {
                   )
                 })}
               </fieldset>
+              </div>
             )}
             <footer className="modal-rodape">
               <span className="contador" aria-live="polite">

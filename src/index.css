@@ -177,20 +177,22 @@ button.secundario { background: transparent; color: var(--suave); border: 1px so
 }
 .chips button { color: #fff; border: 0; background: transparent; padding: 0; width: 44px; height: 44px; margin: -8px -6px -8px -4px; border-radius: 50%; font-size: 1.1rem; letter-spacing: 0; }
 .modal {
-  width: min(720px, 100vw - 32px); max-height: min(88vh, 900px); padding: 0; border: 1px solid var(--borda);
+  width: min(720px, 100vw - 32px); height: min(88vh, 900px); padding: 0; overflow: hidden; border: 1px solid var(--borda);
   border-radius: 16px; background: var(--fundo-solido); color: var(--texto);
 }
+.modal[open] { display: flex; flex-direction: column; }
 .modal::backdrop { background: rgba(6, 18, 48, 0.55); }
-.modal-corpo { display: flex; flex-direction: column; max-height: inherit; }
-.modal-topo, .modal-rodape { display: flex; align-items: center; gap: 10px; padding: 14px 18px; }
+.modal-corpo { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.modal-topo, .modal-rodape { flex: none; display: flex; align-items: center; gap: 10px; padding: 14px 18px; }
 .modal-topo { justify-content: space-between; border-bottom: 1px solid var(--borda); }
 .modal-topo h2 { margin: 0; font-size: 1.4rem; }
 .modal-corpo > .aviso, .modal-corpo > p { margin: 12px 18px 0; }
 .fechar { border: 0; background: transparent; color: var(--texto); font-size: 1.6rem; width: 44px; height: 44px; padding: 0; letter-spacing: 0; }
 .modal-rodape { border-top: 1px solid var(--borda); flex-wrap: wrap; }
 .modal-rodape .contador { margin: 0 auto 0 0; }
+.escolha-rolagem { flex: 1; min-height: 0; overflow-y: auto; }
 .escolha {
-  flex: 1; margin: 0; padding: 16px 18px; border: 0; overflow: auto; min-height: 0;
+  margin: 0; padding: 16px 18px; border: 0; min-inline-size: 0;
   display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
 }
 .escolha label {
@@ -204,7 +206,6 @@ button.secundario { background: transparent; color: var(--suave); border: 1px so
 .escolha label.vendido { cursor: not-allowed; color: var(--celula-texto); background: var(--bloqueio); text-decoration: line-through; opacity: 0.6; }
 @media (max-width: 600px) {
   .modal { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; border: 0; }
-  .modal-corpo { height: 100%; }
 }
 
 /* Layout da comissao: duas colunas no desktop, tudo empilhado no celular */
