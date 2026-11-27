@@ -88,12 +88,12 @@ h3, .contador, caption { margin: 0 0 12px; font-size: 0.75rem; font-weight: 400;
 .grade { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); }
 .lote {
   aspect-ratio: 1; display: grid; place-items: center; font-size: 0.8rem; border-radius: 8px; position: relative; overflow: hidden;
-  background: var(--celula); color: var(--suave); font-weight: 600; border: 1px solid var(--borda);
+  background: var(--degrade-botao); color: #fff; font-weight: 700; border: 1px solid transparent;
 }
-.lote.vendido { background: var(--degrade-botao); color: #fff; font-weight: 700; border-color: transparent; }
+.lote.vendido { background: var(--celula); color: var(--suave); font-weight: 400; border-color: var(--borda); }
 .legenda { margin: 12px 0 0; font-size: 0.75rem; color: var(--suave); display: flex; gap: 14px; align-items: center; }
-.legenda .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; background: var(--celula); border: 1px solid var(--borda); }
-.legenda .sw.vendido { background: var(--degrade-botao); border-color: transparent; }
+.legenda .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; background: var(--degrade-botao); border: 1px solid transparent; }
+.legenda .sw.vendido { background: var(--celula); border-color: var(--borda); }
 .rodape-publico { display: flex; justify-content: center; margin-top: 8px; }
 button.discreto { font-size: 0.8rem; padding: 6px 14px; min-height: 0; }
 .modal-ranking { padding: 8px 18px 18px; overflow-y: auto; flex: 1; min-height: 0; }
