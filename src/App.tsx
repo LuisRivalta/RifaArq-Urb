@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Publica from './pages/Publica'
+import Comissao from './pages/Comissao'
 
 export default function App() {
   const [hash, setHash] = useState(window.location.hash)
@@ -8,6 +9,5 @@ export default function App() {
     window.addEventListener('hashchange', f)
     return () => window.removeEventListener('hashchange', f)
   }, [])
-  // Task 4 troca o placeholder por <Comissao />
-  return hash === '#/comissao' ? <p>Área da comissão</p> : <Publica />
+  return hash === '#/comissao' ? <Comissao /> : <Publica />
 }

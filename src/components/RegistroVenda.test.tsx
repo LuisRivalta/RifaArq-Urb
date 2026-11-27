@@ -1,0 +1,111 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const m = vi.hoisted(() => ({
+  upload: vi.fn(),
+  remove: vi.fn(),
+  rpc: vi.fn(),
+}))
+vi.mock('../lib/supabase', () => ({
+  supabase: {
+    rpc: m.rpc,
+    storage: { from: () => ({ upload: m.upload, remove: m.remove }) },
+  },
+}))
+
+import { RegistroVenda } from './RegistroVenda'
+
+const vendedores = [{ id: 7, nome: 'Ana' }]
+const foto = () => new File(['x'], 'comp.png', { type: 'image/png' })
+
+async function preencher(user: ReturnType<typeof userEvent.setup>, numeros = '5, 2') {
+  await user.selectOptions(screen.getByLabelText('Vendedor'), '7')
+  await user.type(screen.getByLabelText('Comprador'), 'Beto')
+  await user.type(screen.getByLabelText('Números'), numeros)
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  m.upload.mockResolvedValue({ error: null })
+  m.remove.mockResolvedValue({ error: null })
+  m.rpc.mockResolvedValue({ error: null })
+})
+
+describe('RegistroVenda', () => {
+  it('dinheiro bloqueia o anexo', async () => {
+    const user = userEvent.setup()
+    render(<RegistroVenda vendedores={vendedores} onRegistrado={() => {}} />)
+    await user.click(screen.getByLabelText('Pagamento em dinheiro'))
+    expect(screen.getByLabelText(/comprovante/i)).toBeDisabled()
+    expect(document.querySelector('.bloqueado')).not.toBeNull()
+  })
+
+  it('arquivo escolhido antes é descartado ao marcar dinheiro', async () => {
+    const user = userEvent.setup()
+    const onRegistrado = vi.fn()
+    render(<RegistroVenda vendedores={vendedores} onRegistrado={onRegistrado} />)
+    await user.upload(screen.getByLabelText(/comprovante/i), foto())
+    await user.click(screen.getByLabelText('Pagamento em dinheiro'))
+    await preencher(user)
+    await user.click(screen.getByRole('button', { name: /registrar/i }))
+    await waitFor(() => expect(onRegistrado).toHaveBeenCalled())
+    expect(m.upload).not.toHaveBeenCalled()
+    expect(m.rpc).toHaveBeenCalledWith('registrar_venda', {
+      p_numeros: [2, 5],
+      p_vendedor_id: 7,
+      p_comprador: 'Beto',
+      p_pagamento: 'dinheiro',
+      p_comprovante_path: null,
+    })
+    expect(await screen.findByText('Registrado: números 2, 5')).toBeInTheDocument()
+  })
+
+  it('Pix sem arquivo mostra aviso e não chama rpc', async () => {
+    const user = userEvent.setup()
+    render(<RegistroVenda vendedores={vendedores} onRegistrado={() => {}} />)
+    await preencher(user)
+    await user.click(screen.getByRole('button', { name: /registrar/i }))
+    expect(await screen.findByText('Anexe o comprovante')).toBeInTheDocument()
+    expect(m.rpc).not.toHaveBeenCalled()
+  })
+
+  it('números inválidos não enviam', async () => {
+    const user = userEvent.setup()
+    render(<RegistroVenda vendedores={vendedores} onRegistrado={() => {}} />)
+    await user.click(screen.getByLabelText('Pagamento em dinheiro'))
+    await preencher(user, '999')
+    await user.click(screen.getByRole('button', { name: /registrar/i }))
+    expect(await screen.findByText(/Número inválido: 999/)).toBeInTheDocument()
+    expect(m.rpc).not.toHaveBeenCalled()
+  })
+
+  it('arquivo grande ou de tipo errado não envia', async () => {
+    const user = userEvent.setup({ applyAccept: false })
+    render(<RegistroVenda vendedores={vendedores} onRegistrado={() => {}} />)
+    await preencher(user)
+    const grande = new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'g.png', { type: 'image/png' })
+    await user.upload(screen.getByLabelText(/comprovante/i), grande)
+    await user.click(screen.getByRole('button', { name: /registrar/i }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('5 MB')
+    await user.upload(screen.getByLabelText(/comprovante/i), new File(['x'], 'a.txt', { type: 'text/plain' }))
+    await user.click(screen.getByRole('button', { name: /registrar/i }))
+    expect(await screen.findByText('O comprovante deve ser imagem ou PDF.')).toBeInTheDocument()
+    expect(m.upload).not.toHaveBeenCalled()
+  })
+
+  it('rpc com erro remove o arquivo enviado e mostra a mensagem', async () => {
+    m.rpc.mockResolvedValue({ error: { message: 'Número(s) já vendido(s): 5' } })
+    const user = userEvent.setup()
+    const onRegistrado = vi.fn()
+    render(<RegistroVenda vendedores={vendedores} onRegistrado={onRegistrado} />)
+    await preencher(user)
+    await user.upload(screen.getByLabelText(/comprovante/i), foto())
+    await user.click(screen.getByRole('button', { name: /registrar/i }))
+    expect(await screen.findByText('Número(s) já vendido(s): 5')).toBeInTheDocument()
+    const path = m.upload.mock.calls[0][0]
+    expect(path).toMatch(/^[0-9a-f-]{36}\.png$/)
+    expect(m.remove).toHaveBeenCalledWith([path])
+    expect(onRegistrado).not.toHaveBeenCalled()
+  })
+})

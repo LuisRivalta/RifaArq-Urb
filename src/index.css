@@ -60,3 +60,21 @@ h1, h2, caption, th, .contador, .carimbo { font-family: var(--fonte-tec); letter
 .quadro th, .quadro td { border: 1px solid var(--tinta-suave); padding: 6px 10px; text-align: left; }
 .quadro td:first-child, .quadro td:last-child, .quadro th { font-family: var(--fonte-tec); }
 .quadro td:last-child { text-align: right; }
+
+/* Area da comissao (Tarefa 4) */
+.form { display: grid; gap: 12px; background: var(--papel); border: 2px solid var(--tinta); padding: 16px; }
+.form label { display: grid; gap: 4px; font-weight: 600; }
+.form label.linha, .form.linha { display: flex; align-items: end; gap: 8px; }
+.form input:not([type='checkbox']), .form select {
+  font: inherit; padding: 8px; border: 1.5px solid var(--traco); background: #fff; color: var(--tinta);
+}
+button {
+  font: 700 1rem var(--fonte-tec); letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 8px 16px; border: 2px solid var(--tinta); background: var(--tinta); color: var(--papel); cursor: pointer;
+}
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+.abas { display: flex; flex-wrap: wrap; gap: 6px; }
+.abas button { background: var(--papel); color: var(--tinta); }
+.abas button[aria-selected='true'] { background: var(--tinta); color: var(--papel); }
+.ok { margin: 0; padding: 8px 12px; border: 1px solid var(--ok); color: var(--ok); background: var(--papel); }
+.bloqueado { background: rgba(29, 43, 58, 0.55); color: rgba(246, 244, 236, 0.7); padding: 8px; filter: grayscale(1); cursor: not-allowed; }
