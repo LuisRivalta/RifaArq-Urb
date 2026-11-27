@@ -65,8 +65,8 @@ export function EscolhaNumeros({ valor, onChange, desabilitado }: Props) {
 
   return (
     <>
-      <button type="button" ref={botao} className="secundario" onClick={abrir} disabled={desabilitado}>
-        {valor.length ? 'Alterar números' : 'Escolher números'}
+      <button type="button" ref={botao} className="link" onClick={abrir} disabled={desabilitado}>
+        {valor.length ? 'Alterar números' : 'Escolher números'} <span aria-hidden="true">→</span>
       </button>
       <dialog
         ref={dialogo}
@@ -122,6 +122,7 @@ export function EscolhaNumeros({ valor, onChange, desabilitado }: Props) {
               </button>
               <button
                 type="button"
+                className="primario"
                 onClick={() => {
                   onChange([...marcados].sort((a, b) => a - b))
                   fechar()

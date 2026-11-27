@@ -94,13 +94,13 @@ export function Vendas() {
               <td data-rotulo="Comprador">{v.comprador}</td>
               <td data-rotulo="Comprovante">
                 {v.pagamento === 'pix' && v.comprovante_path ? (
-                  <button onClick={() => ver(v.comprovante_path!)}>Ver comprovante</button>
+                  <button className="secundario" onClick={() => ver(v.comprovante_path!)}>Ver comprovante</button>
                 ) : (
                   'Dinheiro'
                 )}
               </td>
               <td>
-                <button onClick={() => desfazer(v)}>Desfazer</button>
+                <button className="secundario" onClick={() => desfazer(v)}>Desfazer</button>
               </td>
             </tr>
           ))}

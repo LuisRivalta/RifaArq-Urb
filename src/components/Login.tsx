@@ -23,7 +23,7 @@ export function Login() {
         Senha
         <input type="password" value={senha} onChange={(e) => setSenha(e.target.value)} required />
       </label>
-      <button type="submit">Entrar</button>
+      <button type="submit" className="primario">Entrar</button>
       {erro && (
         <p role="alert" className="aviso">
           {erro}

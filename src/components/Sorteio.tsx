@@ -93,7 +93,7 @@ export function Sorteio() {
       {girando !== null && <p className="girando" aria-live="off">{girando}</p>}
       {vendas.length === 0 && <p>Nenhum número vendido ainda</p>}
       {erro && <p role="alert" className="aviso">{erro}</p>}
-      <button onClick={sortear} disabled={vendas.length === 0 || girando !== null || enviando}>Sortear</button>
+      <button className="primario" onClick={sortear} disabled={vendas.length === 0 || girando !== null || enviando}>Sortear</button>
     </section>
   )
 }

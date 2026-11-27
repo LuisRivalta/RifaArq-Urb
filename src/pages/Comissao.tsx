@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type KeyboardEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { Login } from '../components/Login'
@@ -34,6 +34,16 @@ export default function Comissao() {
     if (sessao) carregarVendedores()
   }, [sessao, carregarVendedores])
 
+  function teclaAba(e: KeyboardEvent) {
+    const i = ABAS.indexOf(aba)
+    const alvo = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: ABAS.length - 1 }[e.key]
+    if (alvo === undefined) return
+    e.preventDefault()
+    const nova = ABAS[(alvo + ABAS.length) % ABAS.length]
+    setAba(nova)
+    document.getElementById(`aba-${nova}`)?.focus()
+  }
+
   if (sessao === undefined) return null
   if (!sessao)
     return (
@@ -51,17 +61,27 @@ export default function Comissao() {
         </div>
         <button className="secundario" onClick={() => supabase.auth.signOut()}>Sair</button>
       </header>
-      <nav className="abas" role="tablist" aria-label="Seções">
+      <nav className="abas" role="tablist" aria-label="Seções" onKeyDown={teclaAba}>
         {ABAS.map((a) => (
-          <button key={a} role="tab" aria-selected={a === aba} onClick={() => setAba(a)}>
+          <button
+            key={a}
+            id={`aba-${a}`}
+            role="tab"
+            aria-selected={a === aba}
+            aria-controls="painel"
+            tabIndex={a === aba ? 0 : -1}
+            onClick={() => setAba(a)}
+          >
             {a}
           </button>
         ))}
       </nav>
-      {aba === 'Registrar' && <RegistroVenda vendedores={vendedores} onRegistrado={() => {}} />}
-      {aba === 'Vendas' && <Vendas />}
-      {aba === 'Vendedores' && <Vendedores vendedores={vendedores} onMudou={carregarVendedores} />}
-      {aba === 'Sorteio' && <Sorteio />}
+      <div id="painel" role="tabpanel" aria-labelledby={`aba-${aba}`}>
+        {aba === 'Registrar' && <RegistroVenda vendedores={vendedores} onRegistrado={() => {}} />}
+        {aba === 'Vendas' && <Vendas />}
+        {aba === 'Vendedores' && <Vendedores vendedores={vendedores} onMudou={carregarVendedores} />}
+        {aba === 'Sorteio' && <Sorteio />}
+      </div>
     </main>
   )
 }

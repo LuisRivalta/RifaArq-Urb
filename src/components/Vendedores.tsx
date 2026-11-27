@@ -31,7 +31,7 @@ export function Vendedores({
           Novo vendedor
           <input value={nome} onChange={(e) => setNome(e.target.value)} />
         </label>
-        <button type="submit">Adicionar</button>
+        <button type="submit" className="primario">Adicionar</button>
       </form>
       {erro && (
         <p role="alert" className="aviso">
