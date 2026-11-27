@@ -5,7 +5,7 @@ O código está em https://github.com/LuisRivalta/RifaArq-Urb. Siga os passos na
 ## 1. Criar o banco (Supabase)
 1. Crie uma conta em https://supabase.com e um projeto novo (guarde a senha do banco).
 2. No menu **SQL Editor**, cole todo o conteúdo de `supabase/schema.sql` e clique em **Run**.
-3. Ainda no SQL Editor, cole e rode `supabase/teste.sql` **uma vez, agora, antes de qualquer venda real**. Ele usa os números 2, 5, 7 e 24 e termina desfazendo tudo (rollback). Se der erro, não publique: avise quem fez o sistema.
+3. Ainda no SQL Editor, cole e rode `supabase/teste.sql` **uma vez, agora, antes de qualquer venda real**. Ele usa números de exemplo e desfaz tudo no final. Se der erro, não publique: avise quem fez o sistema.
 
 ## 2. Fechar o cadastro e criar as contas da comissão
 1. **Authentication → Sign In / Providers → Email**: desligue **Allow new users to sign up** (cadastro aberto). Assim só entra quem a comissão criar.
@@ -39,3 +39,5 @@ Depois disso, compartilhe o link com o grupo.
 ## Rodar no computador (só para quem for mexer no código)
 1. Copie `.env.example` para `.env` e preencha as duas variáveis (as mesmas do passo 4).
 2. `npm install` e depois `npm run dev`.
+
+> Nota: o Security Advisor do Supabase vai alertar as 3 views (`numeros_vendidos`, `ranking`, `resultado`) como "security definer view". É intencional: elas não expõem comprador nem comprovante. Não altere.
