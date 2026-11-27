@@ -99,6 +99,15 @@ acontecem fora do app (WhatsApp, Pix, dinheiro); o app só controla.
 - **Atualização:** a página pública recarrega os dados ao abrir e a cada 30 segundos; não é
   preciso tempo real.
 
+## Nome e visual (decisão do Claude; usuário pediu ideias e não escolheu)
+
+- Nome: **Lote da Sorte** — rifa de Arquitetura e Urbanismo.
+- Tema "prancha de projeto": fundo de papel milimetrado claro; grade dos 270 números como
+  loteamento (livre = contorno tracejado, vendido = hachura); carimbo de prancha
+  ("LOTE DA SORTE · ARQ & URB · ESCALA 1:270") com total vendido; ranking como "quadro de
+  áreas"; sorteio percorre os lotes e marca o sorteado com um círculo. Fonte técnica
+  condensada (Google Fonts) para números. Só CSS, sem bibliotecas.
+
 ## Modelo de dados (rascunho)
 
 - `vendedores` (id, nome único, criado_em)
