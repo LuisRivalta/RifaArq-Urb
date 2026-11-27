@@ -2,9 +2,8 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../lib/imagemRifa', () => ({
-  gerarImagemRifa: vi.fn(() => Promise.resolve(new Blob(['x'], { type: 'image/png' }))),
-}))
+const gerar = vi.fn(() => Promise.resolve(new Blob(['x'], { type: 'image/png' })))
+vi.mock('../lib/imagemRifa', () => ({ gerarImagemRifa: () => gerar() }))
 
 import { CompartilharRifa } from './CompartilharRifa'
 
@@ -70,6 +69,16 @@ describe('CompartilharRifa', () => {
     await waitFor(() => expect(share).toHaveBeenCalled())
     await new Promise((r) => setTimeout(r, 0))
     expect(clique).not.toHaveBeenCalled()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+  it('falha na geração oferece "Tentar de novo" e regenera', async () => {
+    gerar.mockClear()
+    gerar.mockImplementationOnce(() => Promise.reject(new Error('x')))
+    render(<CompartilharRifa vendidos={new Set()} />)
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+    await pronto()
+    expect(gerar).toHaveBeenCalledTimes(2)
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

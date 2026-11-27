@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { TOTAL_NUMEROS } from '../lib/numeros'
+import { TOTAL_NUMEROS, mesmoConjunto } from '../lib/numeros'
 import { Grade } from './Grade'
 import { CompartilharRifa } from './CompartilharRifa'
 
@@ -17,7 +17,8 @@ export function NumerosComissao() {
     setCarregando(false)
     if (error || !data) return setErro(true) // mantém os últimos dados válidos
     setErro(false)
-    setVendidos(new Set(data.map((x) => x.numero as number)))
+    const novo = new Set(data.map((x) => x.numero as number))
+    setVendidos((a) => (mesmoConjunto(a, novo) ? a : novo))
   }, [])
 
   useEffect(() => {

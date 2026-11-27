@@ -3,9 +3,7 @@ import { Grade } from '../components/Grade'
 import { Ranking } from '../components/Ranking'
 import { CompartilharRifa } from '../components/CompartilharRifa'
 import { supabase } from '../lib/supabase'
-import { TOTAL_NUMEROS } from '../lib/numeros'
-
-const VAZIO = new Set<number>()
+import { TOTAL_NUMEROS, mesmoConjunto } from '../lib/numeros'
 
 type Resultado = { numero: number; vendedor: string }
 
@@ -29,7 +27,8 @@ export default function Publica() {
         ])
         if (n.error || r.error || s.error) throw new Error('falha')
         if (!vivo) return
-        setVendidos(new Set(n.data.map((x) => x.numero as number)))
+        const novo = new Set(n.data.map((x) => x.numero as number))
+        setVendidos((a) => (mesmoConjunto(a, novo) ? a : novo))
         setRanking(r.data as { vendedor: string; quantidade: number }[])
         setResultado((s.data[0] as Resultado | undefined) ?? null)
         setErro(false)
@@ -71,7 +70,7 @@ export default function Publica() {
           <p className="sub">Rifa · Arquitetura &amp; Urbanismo</p>
         </div>
         <div className="stat">
-          <b>{vendidos?.size ?? 0} / {TOTAL_NUMEROS}</b>vendidos
+          <b>{vendidos?.size ?? '–'} / {TOTAL_NUMEROS}</b>vendidos
         </div>
       </header>
       {erro && (
@@ -85,7 +84,7 @@ export default function Publica() {
         </p>
       )}
       <CompartilharRifa vendidos={vendidos} />
-      <Grade vendidos={vendidos ?? VAZIO} />
+      {vendidos ? <Grade vendidos={vendidos} /> : <p className="contador" aria-busy="true">Carregando…</p>}
       <div className="rodape-publico">
         <button type="button" ref={botao} className="secundario discreto" onClick={() => setAberto(true)}>
           Ver ranking
