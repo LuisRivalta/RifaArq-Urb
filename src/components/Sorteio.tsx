@@ -17,12 +17,21 @@ export function Sorteio() {
   const [pronto, setPronto] = useState(false)
   const [girando, setGirando] = useState<number | null>(null)
   const [erro, setErro] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const [erroCarga, setErroCarga] = useState('')
+  const travado = useRef(false)
   const timer = useRef<number>(0)
 
   const carregar = useCallback(async () => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('sorteios')
       .select('id, sorteado_em, vendas(numero, comprador, vendedores(nome))')
+    if (error) {
+      setErroCarga('Não foi possível carregar o sorteio: ' + error.message)
+      setPronto(true)
+      return
+    }
+    setErroCarga('')
     const existente = (data as unknown as Resultado[] | null)?.[0] ?? null
     setResultado(existente)
     if (!existente) {
@@ -38,12 +47,20 @@ export function Sorteio() {
   }, [carregar])
 
   async function sortear() {
+    if (travado.current) return
     if (!window.confirm('O sorteio só pode ser feito uma vez. Sortear agora?')) return
+    travado.current = true
+    setEnviando(true)
+    window.clearInterval(timer.current)
     setErro('')
     const escolhida = vendas[sortearIndice(vendas.length)]
     // O vencedor é gravado antes da animação; a animação é só visual.
     const { error } = await supabase.from('sorteios').insert({ venda_id: escolhida.id })
-    if (error && error.code !== '23505') return setErro('Não foi possível sortear: ' + error.message)
+    if (error && error.code !== '23505') {
+      travado.current = false
+      setEnviando(false)
+      return setErro('Não foi possível sortear: ' + error.message)
+    }
     const animar = !error && window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches
     if (!animar) return carregar()
     const t0 = Date.now()
@@ -57,6 +74,7 @@ export function Sorteio() {
   }
 
   if (!pronto) return null
+  if (erroCarga) return <p role="alert">{erroCarga}</p>
   if (resultado)
     return (
       <section className="sorteio">
@@ -73,7 +91,7 @@ export function Sorteio() {
       {girando !== null && <p className="girando" aria-live="off">{girando}</p>}
       {vendas.length === 0 && <p>Nenhum número vendido ainda</p>}
       {erro && <p role="alert">{erro}</p>}
-      <button onClick={sortear} disabled={vendas.length === 0 || girando !== null}>Sortear</button>
+      <button onClick={sortear} disabled={vendas.length === 0 || girando !== null || enviando}>Sortear</button>
     </section>
   )
 }
