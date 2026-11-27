@@ -1,0 +1,39 @@
+import { render, screen, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+
+const vendedores = [
+  { id: 1, nome: 'Zeca' }, { id: 2, nome: 'Ana' }, { id: 3, nome: 'Bia' }, { id: 4, nome: 'Caio' },
+]
+const vendas = [
+  { id: 1, numero: 1, pagamento: 'pix', vendedor_id: 1 },
+  { id: 2, numero: 2, pagamento: 'dinheiro', vendedor_id: 1 },
+  { id: 3, numero: 3, pagamento: 'pix', vendedor_id: 2 },
+  { id: 4, numero: 4, pagamento: 'pix', vendedor_id: 2 },
+  { id: 5, numero: 5, pagamento: 'pix', vendedor_id: 3 },
+]
+vi.mock('../lib/supabase', () => ({
+  supabase: {
+    from: (t: string) => ({
+      select: () => Promise.resolve({ data: t === 'vendas' ? vendas : vendedores, error: null }),
+    }),
+  },
+}))
+
+import { RankingComissao } from './RankingComissao'
+
+describe('RankingComissao', () => {
+  it('agrega, empata, lista zerado por último e marca os líderes', async () => {
+    render(<RankingComissao />)
+    await screen.findByText('Ana')
+    const linhas = screen.getAllByRole('row').slice(1)
+    const txt = linhas.map((r) => within(r).getAllByRole('cell').map((c) => c.textContent))
+    expect(txt).toEqual([
+      ['1º', 'AnaPrêmio R$ 50', '2', '2', '0'],
+      ['1º', 'ZecaPrêmio R$ 50', '2', '1', '1'],
+      ['3º', 'Bia', '1', '1', '0'],
+      ['4º', 'Caio', '0', '0', '0'],
+    ])
+    expect(screen.getAllByText('Prêmio R$ 50')).toHaveLength(2)
+    expect(screen.getByText('Números vendidos:').textContent).toBe('Números vendidos: 5')
+  })
+})

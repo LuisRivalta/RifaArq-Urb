@@ -5,9 +5,10 @@ import { Login } from '../components/Login'
 import { RegistroVenda } from '../components/RegistroVenda'
 import { Vendas } from '../components/Vendas'
 import { Vendedores } from '../components/Vendedores'
+import { RankingComissao } from '../components/RankingComissao'
 import { Sorteio } from '../components/Sorteio'
 
-const ABAS = ['Registrar', 'Vendas', 'Vendedores', 'Sorteio'] as const
+const ABAS = ['Registrar', 'Vendas', 'Ranking', 'Vendedores', 'Sorteio'] as const
 
 export default function Comissao() {
   const [sessao, setSessao] = useState<Session | null | undefined>(undefined)
@@ -79,6 +80,7 @@ export default function Comissao() {
       <div id="painel" role="tabpanel" tabIndex={0} aria-labelledby={`aba-${aba}`}>
         {aba === 'Registrar' && <RegistroVenda vendedores={vendedores} onRegistrado={() => {}} />}
         {aba === 'Vendas' && <Vendas />}
+        {aba === 'Ranking' && <RankingComissao />}
         {aba === 'Vendedores' && <Vendedores vendedores={vendedores} onMudou={carregarVendedores} />}
         {aba === 'Sorteio' && <Sorteio />}
       </div>

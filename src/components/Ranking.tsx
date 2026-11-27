@@ -1,7 +1,10 @@
+import { posicoes } from '../lib/ranking'
+
 type Linha = { vendedor: string; quantidade: number }
 
 export function Ranking({ linhas }: { linhas: Linha[] }) {
   const ordenadas = [...linhas].sort((a, b) => b.quantidade - a.quantidade)
+  const pos = posicoes(ordenadas.map((l) => l.quantidade))
   return (
     <table className="ranking">
       <caption>Ranking de vendedores</caption>
@@ -14,11 +17,9 @@ export function Ranking({ linhas }: { linhas: Linha[] }) {
       </thead>
       <tbody>
         {ordenadas.map((l, i) => {
-          // empate: posição do primeiro com a mesma quantidade
-          const pos = ordenadas.findIndex((o) => o.quantidade === l.quantidade) + 1
           return (
             <tr key={`${l.vendedor}-${i}`}>
-              <td>{pos}º</td>
+              <td>{pos[i]}º</td>
               <td>{l.vendedor}</td>
               <td>{l.quantidade}</td>
             </tr>

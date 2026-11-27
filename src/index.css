@@ -309,3 +309,14 @@ button.link:hover { text-decoration: underline; }
   .cartoes td[data-rotulo]::before { content: attr(data-rotulo); font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--realce); }
   .cartoes button { min-height: 40px; }
 }
+
+/* Ranking da comissao */
+.ranking-topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.ranking-topo p { margin: 0; }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.tabela tr.lider td:first-child { box-shadow: inset 3px 0 0 var(--aba); }
+.premio { display: inline-block; margin-left: 10px; padding: 2px 8px; border: 1px solid var(--aba); border-radius: 999px; color: var(--realce); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.04em; text-transform: none; white-space: nowrap; }
+@media (max-width: 640px) {
+  .cartoes tr.lider { border-color: var(--aba); box-shadow: inset 3px 0 0 var(--aba); }
+  .tabela tr.lider td:first-child { box-shadow: none; }
+}
