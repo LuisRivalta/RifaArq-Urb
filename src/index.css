@@ -78,3 +78,13 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .abas button[aria-selected='true'] { background: var(--tinta); color: var(--papel); }
 .ok { margin: 0; padding: 8px 12px; border: 1px solid var(--ok); color: var(--ok); background: var(--papel); }
 .bloqueado { background: rgba(29, 43, 58, 0.55); color: rgba(246, 244, 236, 0.7); padding: 8px; filter: grayscale(1); cursor: not-allowed; }
+
+/* Sorteio (Tarefa 6) */
+.sorteio { display: grid; gap: 8px; justify-items: start; }
+.girando { font: 700 4rem var(--fonte-tec); margin: 0; }
+.circulo {
+  display: inline-block; padding: 4px 16px; border: 3px solid var(--tinta); border-radius: 50%;
+  font: 700 2rem var(--fonte-tec); animation: marcar 0.6s ease-out;
+}
+@keyframes marcar { from { transform: scale(2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .circulo { animation: none; } }

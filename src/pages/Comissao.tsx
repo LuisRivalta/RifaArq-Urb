@@ -5,6 +5,7 @@ import { Login } from '../components/Login'
 import { RegistroVenda } from '../components/RegistroVenda'
 import { Vendas } from '../components/Vendas'
 import { Vendedores } from '../components/Vendedores'
+import { Sorteio } from '../components/Sorteio'
 
 const ABAS = ['Registrar', 'Vendas', 'Vendedores', 'Sorteio'] as const
 
@@ -57,7 +58,7 @@ export default function Comissao() {
       {aba === 'Registrar' && <RegistroVenda vendedores={vendedores} onRegistrado={() => {}} />}
       {aba === 'Vendas' && <Vendas />}
       {aba === 'Vendedores' && <Vendedores vendedores={vendedores} onMudou={carregarVendedores} />}
-      {aba === 'Sorteio' && <p>Em breve</p>}
+      {aba === 'Sorteio' && <Sorteio />}
     </main>
   )
 }
