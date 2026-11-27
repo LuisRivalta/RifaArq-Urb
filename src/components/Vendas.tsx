@@ -31,7 +31,7 @@ export function Vendas() {
   async function ver(path: string) {
     const { data, error } = await supabase.storage.from('comprovantes').createSignedUrl(path, 60)
     if (error || !data) return setErro(error?.message ?? 'Não foi possível abrir o comprovante')
-    window.open(data.signedUrl, '_blank')
+    window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
   }
 
   async function desfazer(v: Venda) {

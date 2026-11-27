@@ -21,7 +21,8 @@ vi.mock('../lib/supabase', () => ({
 import { RegistroVenda } from './RegistroVenda'
 
 const vendedores = [{ id: 7, nome: 'Ana' }]
-const foto = () => new File(['x'], 'comp.png', { type: 'image/png' })
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0])
+const foto = () => new File([PNG], 'comp.jpeg', { type: 'image/png' })
 
 async function escolher(user: ReturnType<typeof userEvent.setup>, numeros: number[]) {
   await user.click(screen.getByRole('button', { name: /escolher números|alterar números/i }))
@@ -140,12 +141,14 @@ describe('RegistroVenda', () => {
     await preencher(user)
     const grande = new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'g.png', { type: 'image/png' })
     await user.upload(screen.getByLabelText(/comprovante/i), grande)
-    expect(screen.getByRole('alert')).toHaveTextContent('5 MB')
+    expect(await screen.findByRole('alert')).toHaveTextContent('5 MB')
     await user.click(screen.getByRole('button', { name: 'Registrar venda' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('5 MB')
-    await user.upload(screen.getByLabelText(/comprovante/i), new File(['x'], 'a.txt', { type: 'text/plain' }))
+    const svg = new File(['<svg><script>alert(1)</script></svg>'], 'a.jpg', { type: 'image/jpeg' })
+    await user.upload(screen.getByLabelText(/comprovante/i), svg)
+    expect(await screen.findByText(/^Arquivo inválido/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Registrar venda' }))
-    expect(await screen.findByText('O comprovante deve ser imagem ou PDF.')).toBeInTheDocument()
+    expect(await screen.findByText(/^Arquivo inválido/)).toBeInTheDocument()
     expect(m.upload).not.toHaveBeenCalled()
   })
 
@@ -159,7 +162,8 @@ describe('RegistroVenda', () => {
     await user.click(screen.getByRole('button', { name: 'Registrar venda' }))
     expect(await screen.findByText('Número(s) já vendido(s): 5')).toBeInTheDocument()
     const path = m.upload.mock.calls[0][0]
-    expect(path).toMatch(/^[0-9a-f-]{36}\.png$/)
+    expect(path).toMatch(/^[0-9a-f-]{36}\.png$/) // extensão pelos bytes, não pelo nome .jpeg
+    expect(m.upload.mock.calls[0][2]).toEqual({ contentType: 'image/png', upsert: false })
     expect(m.remove).toHaveBeenCalledWith([path])
     expect(onRegistrado).not.toHaveBeenCalled()
   })

@@ -3,13 +3,7 @@ import { supabase } from '../lib/supabase'
 import { Seletor } from './Seletor'
 import { EscolhaNumeros } from './EscolhaNumeros'
 
-const MAX_BYTES = 5 * 1024 * 1024
-
-function validarArquivo(f: File): string | null {
-  if (f.size > MAX_BYTES) return 'O comprovante deve ter no máximo 5 MB.'
-  if (!f.type.startsWith('image/') && f.type !== 'application/pdf') return 'O comprovante deve ser imagem ou PDF.'
-  return null
-}
+import { validarComprovante } from '../lib/comprovante'
 
 type Props = {
   vendedores: { id: number; nome: string }[]
@@ -54,10 +48,10 @@ export function RegistroVenda({ vendedores, onRegistrado }: Props) {
     return () => URL.revokeObjectURL(url)
   }, [arquivo])
 
-  function escolherArquivo(f: File | null) {
+  async function escolherArquivo(f: File | null) {
     setArquivo(f)
-    const erro = f && validarArquivo(f)
-    if (erro) falha(erro)
+    const r = f && (await validarComprovante(f))
+    if (r && !r.ok) falha(r.erro)
     else setMsg(null)
   }
 
@@ -84,19 +78,22 @@ export function RegistroVenda({ vendedores, onRegistrado }: Props) {
     if (!vendedorId) return falha('Escolha o vendedor.')
     if (!comprador.trim()) return falha('Informe o comprador.')
     if (numeros.length === 0) return falha('Escolha ao menos um número.')
+    let comp: { tipo: string; ext: string } | null = null
     if (!dinheiro) {
       if (!arquivo) return falha('Anexe o comprovante')
-      const erro = validarArquivo(arquivo)
-      if (erro) return falha(erro)
+      const r = await validarComprovante(arquivo)
+      if (!r.ok) return falha(r.erro)
+      comp = r
     }
 
     setEnviando(true)
     let path: string | null = null
     try {
-      if (!dinheiro && arquivo) {
-        const ext = arquivo.name.split('.').pop()?.toLowerCase() || 'bin'
-        path = `${crypto.randomUUID()}.${ext}`
-        const up = await supabase.storage.from('comprovantes').upload(path, arquivo)
+      if (comp && arquivo) {
+        path = `${crypto.randomUUID()}.${comp.ext}`
+        const up = await supabase.storage
+          .from('comprovantes')
+          .upload(path, arquivo, { contentType: comp.tipo, upsert: false })
         if (up.error) {
           path = null
           return falha(`Falha ao enviar o comprovante: ${up.error.message}`)
@@ -196,12 +193,12 @@ export function RegistroVenda({ vendedores, onRegistrado }: Props) {
                 onDragLeave={() => setArrastando(false)}
                 onDrop={soltar}
               >
-                Comprovante (imagem ou PDF, até 5 MB)
+                Comprovante (foto ou PDF, até 5 MB)
                 <input
                   key={chaveArquivo}
                   type="file"
                   className="sr"
-                  accept="image/*,application/pdf"
+                  accept=".jpg,.jpeg,.png,.webp,.heic,.heif,.pdf,image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf"
                   disabled={dinheiro}
                   onChange={(e) => escolherArquivo(e.target.files?.[0] ?? null)}
                 />
