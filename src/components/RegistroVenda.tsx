@@ -39,7 +39,7 @@ export function RegistroVenda({ vendedores, onRegistrado }: Props) {
   useEffect(() => {
     if (focoChip === null) return
     const c = campoNumeros.current
-    const alvo = c?.querySelectorAll<HTMLButtonElement>('.chips button')[focoChip] ?? c?.querySelector<HTMLButtonElement>('button.link')
+    const alvo = c?.querySelectorAll<HTMLButtonElement>('.chips button')[focoChip] ?? c?.querySelector<HTMLButtonElement>('button.escolha-botao')
     alvo?.focus()
     setFocoChip(null)
   }, [focoChip])
@@ -151,10 +151,7 @@ export function RegistroVenda({ vendedores, onRegistrado }: Props) {
           </section>
 
           <section className="bloco" ref={campoNumeros}>
-            <div className="bloco-topo">
-              <h3>Números</h3>
-              <EscolhaNumeros valor={numeros} onChange={setNumeros} />
-            </div>
+            <h3>Números</h3>
             {numeros.length > 0 ? (
               <ul className="chips" aria-label="Números escolhidos">
                 {numeros.map((n, i) => (
@@ -173,9 +170,8 @@ export function RegistroVenda({ vendedores, onRegistrado }: Props) {
                   </li>
                 ))}
               </ul>
-            ) : (
-              <p className="vazio-texto">Nenhum número escolhido.</p>
-            )}
+            ) : null}
+            <EscolhaNumeros valor={numeros} onChange={setNumeros} />
           </section>
 
           <section className="bloco">

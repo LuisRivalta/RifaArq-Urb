@@ -233,6 +233,11 @@ html, body { overflow-x: clip; }
 .dois { display: grid; gap: 14px; }
 .dois > * { min-width: 0; }
 .vazio-texto { margin: 0; color: var(--suave); font-size: 0.9rem; }
+button.escolha-botao { min-height: 44px; padding: 10px 20px; color: var(--texto); font-weight: 600; letter-spacing: 0; text-transform: none; }
+button.escolha-botao:hover { border-color: var(--realce); color: var(--realce); }
+.escolha-acao { display: grid; justify-items: center; gap: 8px; margin-top: 12px; }
+.escolha-acao.vazio { margin-top: 0; padding: 24px 16px; text-align: center; cursor: pointer; border: 2px dashed var(--borda); border-radius: 14px; background: var(--celula); }
+.escolha-acao.vazio:hover { border-color: var(--realce); }
 button.link {
   border: 0; background: none; padding: 10px 0; min-height: 44px; color: var(--realce);
   font-size: 0.85rem; font-weight: 600; letter-spacing: 0; text-transform: none;

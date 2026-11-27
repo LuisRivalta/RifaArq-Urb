@@ -65,14 +65,20 @@ export function EscolhaNumeros({ valor, onChange, desabilitado }: Props) {
 
   return (
     <>
-      <button type="button" ref={botao} className="link"
-        aria-label={valor.length ? 'Alterar números' : 'Escolher números'}
-        onClick={abrir}
-        disabled={desabilitado}
+      <div
+        className={valor.length ? 'escolha-acao' : 'escolha-acao vazio'}
+        onClick={(e) => {
+          if (!valor.length && !desabilitado && !botao.current?.contains(e.target as Node)) abrir()
+        }}
       >
-        {valor.length ? 'Alterar' : 'Escolher'}
-        <span className="so-desktop"> números</span> <span aria-hidden="true">→</span>
-      </button>
+        <button type="button" ref={botao} className="secundario escolha-botao"
+          onClick={abrir}
+          disabled={desabilitado}
+        >
+          {valor.length ? 'Alterar números' : 'Escolher números'}
+        </button>
+        {!valor.length && <p className="vazio-texto">Nenhum número escolhido</p>}
+      </div>
       <dialog
         ref={dialogo}
         className="modal"
