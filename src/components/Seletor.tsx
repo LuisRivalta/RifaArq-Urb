@@ -83,7 +83,7 @@ export function Seletor({ rotulo, opcoes, valor, onChange, placeholder = 'Seleci
         aria-labelledby={`${id}-rotulo`}
         aria-haspopup="listbox"
         aria-expanded={aberto}
-        aria-controls={`${id}-lista`}
+        aria-controls={aberto ? `${id}-lista` : undefined}
         aria-activedescendant={aberto && opcoes.length ? `${id}-${ativo}` : undefined}
         onClick={() => (aberto ? setAberto(false) : abrir())}
         onKeyDown={tecla}

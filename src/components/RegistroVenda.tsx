@@ -1,9 +1,15 @@
-import { useEffect, useState, type DragEvent, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { Seletor } from './Seletor'
 import { EscolhaNumeros } from './EscolhaNumeros'
 
 const MAX_BYTES = 5 * 1024 * 1024
+
+function validarArquivo(f: File): string | null {
+  if (f.size > MAX_BYTES) return 'O comprovante deve ter no máximo 5 MB.'
+  if (!f.type.startsWith('image/') && f.type !== 'application/pdf') return 'O comprovante deve ser imagem ou PDF.'
+  return null
+}
 
 type Props = {
   vendedores: { id: number; nome: string }[]
@@ -21,6 +27,16 @@ export function RegistroVenda({ vendedores, onRegistrado }: Props) {
   const [previa, setPrevia] = useState<string | null>(null)
   const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null)
   const [enviando, setEnviando] = useState(false)
+  const [focoChip, setFocoChip] = useState<number | null>(null)
+  const campoNumeros = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (focoChip === null) return
+    const c = campoNumeros.current
+    const alvo = c?.querySelectorAll<HTMLButtonElement>('.chips button')[focoChip] ?? c?.querySelector<HTMLButtonElement>('button.secundario')
+    alvo?.focus()
+    setFocoChip(null)
+  }, [focoChip])
 
   const falha = (texto: string) => setMsg({ ok: false, texto })
   const vendedor = vendedores.find((v) => String(v.id) === vendedorId)
@@ -31,6 +47,13 @@ export function RegistroVenda({ vendedores, onRegistrado }: Props) {
     setPrevia(url)
     return () => URL.revokeObjectURL(url)
   }, [arquivo])
+
+  function escolherArquivo(f: File | null) {
+    setArquivo(f)
+    const erro = f && validarArquivo(f)
+    if (erro) falha(erro)
+    else setMsg(null)
+  }
 
   function limparArquivo() {
     setArquivo(null)
@@ -45,7 +68,7 @@ export function RegistroVenda({ vendedores, onRegistrado }: Props) {
   function soltar(e: DragEvent) {
     e.preventDefault()
     setArrastando(false)
-    if (!dinheiro && e.dataTransfer.files[0]) setArquivo(e.dataTransfer.files[0])
+    if (!dinheiro && e.dataTransfer.files[0]) escolherArquivo(e.dataTransfer.files[0])
   }
 
   async function enviar(e: FormEvent) {
@@ -57,9 +80,8 @@ export function RegistroVenda({ vendedores, onRegistrado }: Props) {
     if (numeros.length === 0) return falha('Escolha ao menos um número.')
     if (!dinheiro) {
       if (!arquivo) return falha('Anexe o comprovante')
-      if (arquivo.size > MAX_BYTES) return falha('O comprovante deve ter no máximo 5 MB.')
-      if (!arquivo.type.startsWith('image/') && arquivo.type !== 'application/pdf')
-        return falha('O comprovante deve ser imagem ou PDF.')
+      const erro = validarArquivo(arquivo)
+      if (erro) return falha(erro)
     }
 
     setEnviando(true)
@@ -112,17 +134,20 @@ export function RegistroVenda({ vendedores, onRegistrado }: Props) {
           Comprador
           <input value={comprador} onChange={(e) => setComprador(e.target.value)} autoComplete="off" />
         </label>
-        <div className="campo">
+        <div className="campo" ref={campoNumeros}>
           <span className="rotulo">Números</span>
           {numeros.length > 0 && (
             <ul className="chips" aria-label="Números escolhidos">
-              {numeros.map((n) => (
+              {numeros.map((n, i) => (
                 <li key={n}>
                   {n}
                   <button
                     type="button"
                     aria-label={`Remover ${n}`}
-                    onClick={() => setNumeros((ns) => ns.filter((x) => x !== n))}
+                    onClick={() => {
+                      setNumeros((ns) => ns.filter((x) => x !== n))
+                      setFocoChip(i)
+                    }}
                   >
                     ×
                   </button>
@@ -156,7 +181,7 @@ export function RegistroVenda({ vendedores, onRegistrado }: Props) {
               className="sr"
               accept="image/*,application/pdf"
               disabled={dinheiro}
-              onChange={(e) => setArquivo(e.target.files?.[0] ?? null)}
+              onChange={(e) => escolherArquivo(e.target.files?.[0] ?? null)}
             />
             {previa && <img src={previa} alt="" className="previa" />}
             <span className="zona-texto">

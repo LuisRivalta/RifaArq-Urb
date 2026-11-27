@@ -14,6 +14,7 @@ export function EscolhaNumeros({ valor, onChange, desabilitado }: Props) {
   const [vendidos, setVendidos] = useState<Set<number> | null>(null)
   const [erro, setErro] = useState('')
   const [marcados, setMarcados] = useState<Set<number>>(new Set())
+  const pedido = useRef(0) // descarta resposta atrasada de uma abertura anterior
 
   useEffect(() => {
     const d = dialogo.current
@@ -29,7 +30,9 @@ export function EscolhaNumeros({ valor, onChange, desabilitado }: Props) {
     setVendidos(null)
     setErro('')
     setAberto(true)
+    const meu = ++pedido.current
     const { data, error } = await supabase.from('numeros_vendidos').select('numero')
+    if (meu !== pedido.current) return
     if (error) {
       setErro('Não foi possível carregar os números vendidos. O registro ainda confere no envio.')
       setVendidos(new Set())
@@ -41,6 +44,7 @@ export function EscolhaNumeros({ valor, onChange, desabilitado }: Props) {
   }
 
   function fechar() {
+    pedido.current++
     const d = dialogo.current
     if (d?.open) {
       if (d.close) d.close()
@@ -68,6 +72,7 @@ export function EscolhaNumeros({ valor, onChange, desabilitado }: Props) {
         ref={dialogo}
         className="modal"
         aria-labelledby="escolha-titulo"
+        onClick={(e) => e.target === e.currentTarget && fechar()}
         onCancel={(e) => {
           e.preventDefault()
           fechar()
