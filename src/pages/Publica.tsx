@@ -100,7 +100,10 @@ export default function Publica() {
         {aberto && (
           <div className="modal-corpo">
             <header className="modal-topo">
-              <h2 id="ranking-titulo">Ranking</h2>
+              <div>
+                <h2 id="ranking-titulo">Ranking de vendedores</h2>
+                <p className="modal-sub">Quem vender mais leva R$ 50</p>
+              </div>
               <button type="button" className="fechar" aria-label="Fechar" onClick={fechar}>
                 ×
               </button>

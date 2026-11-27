@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { Grade } from './Grade'
 import { Ranking } from './Ranking'
@@ -24,10 +24,7 @@ describe('Ranking', () => {
         ]}
       />,
     )
-    const pos = (nome: string) =>
-      within(screen.getByText(nome).closest('tr')!).getAllByRole('cell')[0].textContent
-    expect(pos('Ana')).toBe('1º')
-    expect(pos('Bia')).toBe('1º')
-    expect(pos('Caio')).toBe('3º')
+    expect(screen.getByText('1º lugar, Ana e Bia, 5 números, prêmio de R$ 50')).toBeInTheDocument()
+    expect(screen.getByText('3º lugar, Caio, 2 números')).toBeInTheDocument()
   })
 })

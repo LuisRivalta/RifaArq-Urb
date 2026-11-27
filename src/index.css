@@ -103,10 +103,6 @@ h3, .contador, caption { margin: 0 0 12px; font-size: 0.75rem; font-weight: 400;
 button.discreto { font-size: 0.8rem; padding: 6px 14px; min-height: 0; }
 .modal-ranking { padding: 8px 18px 18px; overflow-y: auto; flex: 1; min-height: 0; }
 
-.ranking { width: 100%; border-collapse: collapse; }
-.ranking td { padding: 12px 0; border-bottom: 1px solid var(--borda); font-size: 0.95rem; }
-.ranking td:last-child { text-align: right; font-weight: 700; color: var(--realce); }
-.ranking thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* Area da comissao */
 .form { display: grid; gap: 14px; background: var(--painel); border: 1px solid var(--borda); border-radius: 14px; padding: 20px; }
@@ -322,3 +318,52 @@ button.escolha-botao:hover { border-color: var(--realce); color: var(--realce); 
   .cartoes tr.lider { border-color: var(--aba); }
   .tabela tr.lider td { background: none; }
 }
+
+/* Ranking público: pódio + barras */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.modal-sub { margin: 2px 0 0; color: var(--suave); font-size: 0.9rem; }
+.ranking-vazio { text-align: center; color: var(--suave); padding: 40px 12px; margin: 0; }
+.ranking { --tinta: color-mix(in srgb, var(--destaque) 14%, var(--fundo-solido)); }
+.avatar {
+  flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--tinta); color: var(--texto); font-weight: 700; font-size: 0.8rem; letter-spacing: 0.02em;
+}
+.podio { list-style: none; margin: 8px 0 20px; padding: 0; display: flex; align-items: flex-end; justify-content: center; gap: 8px; }
+.podio-degrau { flex: 1 1 0; min-width: 0; max-width: 150px; animation: subir 520ms cubic-bezier(.2,.7,.3,1) both; }
+.podio-conteudo { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; min-width: 0; }
+.podio-avatares { display: flex; justify-content: center; }
+.podio-avatares .avatar + .avatar { margin-left: -10px; box-shadow: 0 0 0 2px var(--fundo-solido); }
+.podio-1 .avatar { width: 52px; height: 52px; font-size: 1rem; background: var(--degrade-botao); color: #fff; }
+.podio-2 .avatar, .podio-3 .avatar { width: 42px; height: 42px; }
+.podio-3 .avatar { background: color-mix(in srgb, var(--realce) 16%, var(--fundo-solido)); }
+.podio-coroa { color: var(--destaque); margin-bottom: -2px; }
+.podio-nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 0.9rem; }
+.podio-qtd { color: var(--suave); font-size: 0.8rem; }
+.podio-premio { font-size: 0.72rem; font-weight: 700; color: var(--destaque); border: 1px solid currentColor; border-radius: 999px; padding: 1px 8px; }
+.podio-base {
+  align-self: stretch; margin-top: 6px; display: grid; place-items: center; border-radius: 10px 10px 4px 4px;
+  font-family: var(--fonte-titulo); font-size: 1.5rem; font-weight: 700; color: var(--texto); background: var(--tinta);
+}
+.podio-1 .podio-base { height: 96px; background: color-mix(in srgb, var(--destaque) 22%, var(--fundo-solido)); }
+.podio-2 .podio-base { height: 68px; }
+.podio-3 .podio-base { height: 48px; }
+.ranking-lista { list-style: none; margin: 0; padding: 0; }
+.ranking-linha {
+  display: grid; grid-template-columns: 2.2em 36px 1fr auto; align-items: center; column-gap: 10px; row-gap: 6px;
+  padding: 10px 0; border-bottom: 1px solid var(--borda);
+}
+.ranking-pos { color: var(--suave); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ranking-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ranking-qtd { font-weight: 700; color: var(--realce); font-size: 0.9rem; }
+.ranking-barra { grid-column: 3 / 5; height: 4px; border-radius: 999px; background: var(--borda); overflow: hidden; }
+.ranking-barra > span { display: block; height: 100%; border-radius: inherit; background: var(--degrade-botao); transform-origin: left; animation: crescer 560ms ease-out both; }
+@keyframes subir { from { opacity: 0; transform: translateY(24px); } }
+@keyframes crescer { from { transform: scaleX(0); } }
+@media (max-width: 400px) {
+  .podio { gap: 4px; }
+  .podio-1 .avatar { width: 44px; height: 44px; }
+  .podio-2 .avatar, .podio-3 .avatar { width: 36px; height: 36px; }
+  .ranking-linha { grid-template-columns: 2em 30px 1fr auto; column-gap: 8px; padding: 8px 0; }
+  .ranking-linha .avatar { width: 30px; height: 30px; font-size: 0.72rem; }
+}
+@media (prefers-reduced-motion: reduce) { .podio-degrau, .ranking-barra > span { animation: none; } }

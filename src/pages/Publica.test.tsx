@@ -22,9 +22,8 @@ describe('Publica', () => {
   it('ranking só aparece no modal depois de "Ver ranking"', async () => {
     render(<Publica />)
     await screen.findByText('1 / 270')
-    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.queryByText(/1º lugar/)).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Ver ranking' }))
-    expect(await screen.findByText('Ana')).toBeInTheDocument()
-    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(await screen.findByText(/1º lugar, Ana/)).toBeInTheDocument()
   })
 })

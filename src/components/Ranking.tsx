@@ -2,30 +2,82 @@ import { posicoes } from '../lib/ranking'
 
 type Linha = { vendedor: string; quantidade: number }
 
+const iniciais = (nome: string) =>
+  nome.trim().split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase()
+
+const numeros = (n: number) => `${n} ${n === 1 ? 'número' : 'números'}`
+
+const Coroa = () => (
+  <svg className="podio-coroa" viewBox="0 0 24 16" width="28" height="18" aria-hidden="true" focusable="false">
+    <path d="M2 14h20L20 4l-5 5-3-7-3 7-5-5z" fill="currentColor" />
+  </svg>
+)
+
 export function Ranking({ linhas }: { linhas: Linha[] }) {
+  if (linhas.length === 0)
+    return <p className="ranking-vazio">Ainda não há vendas. O primeiro a vender assume a liderança!</p>
+
   const ordenadas = [...linhas].sort((a, b) => b.quantidade - a.quantidade)
   const pos = posicoes(ordenadas.map((l) => l.quantidade))
+  const lider = ordenadas[0].quantidade || 1
+  const itens = ordenadas.map((l, i) => ({ ...l, pos: pos[i] }))
+  const degraus = [1, 2, 3]
+    .map((p) => ({ p, membros: itens.filter((x) => x.pos === p) }))
+    .filter((d) => d.membros.length > 0)
+  const resto = itens.filter((x) => x.pos > 3)
+  const ordemVisual: Record<number, number> = { 2: 1, 1: 2, 3: 3 }
+
   return (
-    <table className="ranking">
-      <caption>Ranking de vendedores</caption>
-      <thead>
-        <tr>
-          <th>Pos.</th>
-          <th>Vendedor</th>
-          <th>Lotes</th>
-        </tr>
-      </thead>
-      <tbody>
-        {ordenadas.map((l, i) => {
-          return (
-            <tr key={`${l.vendedor}-${i}`}>
-              <td>{pos[i]}º</td>
-              <td>{l.vendedor}</td>
-              <td>{l.quantidade}</td>
-            </tr>
-          )
-        })}
-      </tbody>
-    </table>
+    <div className="ranking">
+      <h3 className="sr-only">Pódio</h3>
+      <ol className="podio">
+        {degraus.map(({ p, membros }, k) => (
+          <li
+            key={p}
+            className={`podio-degrau podio-${p}`}
+            style={{ order: ordemVisual[p], animationDelay: `${k * 90}ms` }}
+            data-testid={`podio-${p}`}
+          >
+            <span className="sr-only">
+              {p}º lugar, {membros.map((m) => m.vendedor).join(' e ')}, {numeros(membros[0].quantidade)}
+              {p === 1 ? ', prêmio de R$ 50' : ''}
+            </span>
+            <div aria-hidden="true" className="podio-conteudo">
+              {p === 1 && <Coroa />}
+              <div className="podio-avatares">
+                {membros.map((m) => (
+                  <span key={m.vendedor} className="avatar">{iniciais(m.vendedor)}</span>
+                ))}
+              </div>
+              <span className="podio-nome">{membros.map((m) => m.vendedor).join(', ')}</span>
+              <span className="podio-qtd">{numeros(membros[0].quantidade)}</span>
+              {p === 1 && <span className="podio-premio">Prêmio R$ 50</span>}
+              <span className="podio-base">{p}º</span>
+            </div>
+          </li>
+        ))}
+      </ol>
+      {resto.length > 0 && (
+        <>
+          <h3 className="sr-only">Demais colocados</h3>
+          <ol className="ranking-lista">
+            {resto.map((l, i) => (
+              <li key={`${l.vendedor}-${i}`} className="ranking-linha">
+                <span className="ranking-pos">{l.pos}º</span>
+                <span className="avatar" aria-hidden="true">{iniciais(l.vendedor)}</span>
+                <span className="ranking-nome">{l.vendedor}</span>
+                <span className="ranking-qtd">{numeros(l.quantidade)}</span>
+                <span className="ranking-barra" aria-hidden="true">
+                  <span
+                    data-testid="barra"
+                    style={{ width: `${Math.round((l.quantidade / lider) * 100)}%`, animationDelay: `${300 + i * 60}ms` }}
+                  />
+                </span>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </div>
   )
 }
