@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lote da Sorte · azul</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#ccd;font-family:Inter,sans-serif;padding:24px 16px}
+h1.t{font:600 14px Inter;letter-spacing:.2em;text-transform:uppercase;color:#445;max-width:1000px;margin:0 auto 16px}
+.v{max-width:1000px;margin:0 auto 48px;border-radius:14px;overflow:hidden;box-shadow:0 10px 40px #0003}
+.lbl{font:600 13px Inter;padding:10px 16px;background:#222;color:#fff}
+.p{padding:48px 40px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:36px}
+.nome{font:700 52px 'Playfair Display',serif;line-height:1}
+.nome i{font-weight:500}
+.sub{margin-top:10px;font:400 13px Inter;letter-spacing:.25em;text-transform:uppercase}
+.stat{text-align:right;font:400 12px Inter;letter-spacing:.2em;text-transform:uppercase}
+.stat b{display:block;font:500 42px 'Playfair Display',serif;letter-spacing:0}
+.wrap{display:grid;grid-template-columns:2fr 1fr;gap:40px}
+@media(max-width:760px){.wrap{grid-template-columns:1fr}.p{padding:32px 20px}.nome{font-size:40px}}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:8px}
+.g span{aspect-ratio:1;display:grid;place-items:center;font-size:13px;border-radius:8px}
+.g span.s{font-weight:700;border:0}
+h3{font:400 12px Inter;letter-spacing:.3em;text-transform:uppercase;margin-bottom:12px}
+.rk ol{padding:0}.rk li{display:flex;justify-content:space-between;padding:12px 0;list-style:none;font-size:15px}
+.rk li em{font-style:normal;font-weight:700}
+
+/* Escuro */
+.d{background:linear-gradient(150deg,#061230 0%,#071f44 50%,#073848 100%);color:#e6f2f7}
+.d .nome i{background:linear-gradient(90deg,#4f8dff,#5fe3d0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.d .sub,.d .stat{color:#86a3bd}
+.d .stat b{color:#7fe6d6}
+.d .g span{background:#ffffff0d;color:#86a3bd;border:1px solid #ffffff14}
+.d .g span.s{background:linear-gradient(145deg,#1e4fd8,#38d4c4);color:#fff}
+.d h3{color:#7fe6d6}
+.d .rk li{border-bottom:1px solid #ffffff14}
+.d .rk li em{color:#7fe6d6}
+
+/* Claro */
+.l{background:linear-gradient(160deg,#f4f7fd 0%,#e8eef9 100%);color:#0d1b3d}
+.l{background:linear-gradient(150deg,#f3f7fd 0%,#e6f5f6 100%)}
+.l .nome i{background:linear-gradient(90deg,#0f2f8a,#0fa3a0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.l .sub,.l .stat{color:#5a6f86}
+.l .stat b{color:#0f2f8a}
+.l .g span{background:#fff;color:#8a9ab0;border:1px solid #d6e3ee}
+.l .g span.s{background:linear-gradient(145deg,#0f2f8a,#14b3ad);color:#fff}
+.l h3{color:#0e7f86}
+.l .rk li{border-bottom:1px solid #d6e3ee}
+.l .rk li em{color:#0e7f86}
+/* Neon (rosa + ciano) */
+.n{background:radial-gradient(600px 300px at 100% 0%,#ff4fd822,transparent 70%),radial-gradient(500px 300px at 0% 100%,#29c2ff1f,transparent 70%),#0d0b14;color:#f3eef8}
+.n .nome i{background:linear-gradient(90deg,#ff4fd8,#29c2ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.n .nome{text-shadow:0 0 24px #ff4fd855}
+.n .sub,.n .stat{color:#b79ad1}
+.n .stat b{color:#5ff3ff;text-shadow:0 0 16px #5ff3ff88}
+.n .g span{background:#ffffff0a;color:#b79ad1;border:1px solid #ff4fd833}
+.n .g span.s{background:linear-gradient(145deg,#ff4fd8,#18a8ff);color:#fff;box-shadow:0 0 12px #ff4fd866}
+.n h3{color:#ff6fe0}
+.n .rk li{border-bottom:1px solid #ff4fd826}
+.n .rk li em{color:#5ff3ff}
+
+/* Pôr do sol (rosa, laranja, pêssego) */
+.s6{background:radial-gradient(800px 420px at 100% 0%,#ff4f8b55,transparent 70%),radial-gradient(700px 400px at 0% 100%,#ff9a4a48,transparent 70%),linear-gradient(170deg,#1a0d22 0%,#2a1024 60%,#341420 100%);color:#fbf1ec}
+.s6 .sub,.s6 .stat{color:#b9a3a6 !important}
+.s6 .g span{background:#ffffff0a !important;color:#b9a3a6 !important;border:1px solid #ff6f8a2a !important}
+.s6 .g span.s{color:#fff !important;box-shadow:0 0 12px #ff6f8a55}
+.s6 .rk li{border-bottom:1px solid #ffffff14 !important}
+.s6 .nome i{background:linear-gradient(90deg,#ffd27a,#ff6fa8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.s6 .sub,.s6 .stat{color:#f5c4c4}
+.s6 .stat b{color:#ffd27a}
+.s6 .g span{background:#ffffff14;color:#ffe1d6;border:1px solid #ffffff22}
+.s6 .g span.s{background:linear-gradient(145deg,#ff4f8b,#ffb347);color:#2a0f3d}
+.s6 h3{color:#ffd27a}
+.s6 .rk li{border-bottom:1px solid #ffffff26}
+.s6 .rk li em{color:#ffd27a}
+</style></head><body>
+<h1 class="t">Lote da Sorte · versão B em azul (amostra com 60 dos 270 números)</h1>
+
+<section class="v"><div class="lbl">Modo escuro</div><div class="p d">
+ <div class="top"><div><div class="nome">Lote da <i>Sorte</i></div><div class="sub">Rifa · Arquitetura &amp; Urbanismo</div></div>
+ <div class="stat"><b>87 / 270</b>vendidos</div></div>
+ <div class="wrap"><div><h3>Números</h3><div class="g" data-g></div></div>
+ <div class="rk"><h3>Ranking de vendedores</h3><ol data-r></ol></div></div></div></section>
+
+<section class="v"><div class="lbl">Modo claro</div><div class="p l">
+ <div class="top"><div><div class="nome">Lote da <i>Sorte</i></div><div class="sub">Rifa · Arquitetura &amp; Urbanismo</div></div>
+ <div class="stat"><b>87 / 270</b>vendidos</div></div>
+ <div class="wrap"><div><h3>Números</h3><div class="g" data-g></div></div>
+ <div class="rk"><h3>Ranking de vendedores</h3><ol data-r></ol></div></div></div></section>
+
+<script>
+const vend=new Set([2,5,7,11,12,18,24,25,31,33,34,40,41,47,52,55,58,59]);
+const rk=[['Felipe',14],['Laura',11],['Rebeca',11],['Caio',8],['Marina',5]];
+document.querySelectorAll('[data-g]').forEach(g=>{for(let i=1;i<=60;i++){const s=document.createElement('span');s.textContent=i;if(vend.has(i))s.className='s';g.append(s)}});
+document.querySelectorAll('[data-r]').forEach(o=>{let pos=0,last=-1;rk.forEach(([n,q],i)=>{if(q!==last){pos=i+1;last=q}const li=document.createElement('li');li.innerHTML=`<span>${pos}º &nbsp;${n}</span><em>${q}</em>`;o.append(li)})});
+</script></body></html>

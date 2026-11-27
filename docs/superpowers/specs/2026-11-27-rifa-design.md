@@ -102,11 +102,16 @@ acontecem fora do app (WhatsApp, Pix, dinheiro); o app só controla.
 ## Nome e visual (decisão do Claude; usuário pediu ideias e não escolheu)
 
 - Nome: **Lote da Sorte** — rifa de Arquitetura e Urbanismo.
-- Tema "prancha de projeto": fundo de papel milimetrado claro; grade dos 270 números como
-  loteamento (livre = contorno tracejado, vendido = hachura); carimbo de prancha
-  ("LOTE DA SORTE · ARQ & URB · ESCALA 1:270") com total vendido; ranking como "quadro de
-  áreas"; sorteio percorre os lotes e marca o sorteado com um círculo. Fonte técnica
-  condensada (Google Fonts) para números. Só CSS, sem bibliotecas.
+- Visual **elegante em azul** (escolhido pelo usuário em prévias; substitui o tema "prancha
+  de projeto", que ele achou feio). Sem papel quadriculado, sem hachura.
+  - Modo escuro: fundo `linear-gradient(150deg,#061230,#071f44 50%,#073848)`; números vendidos
+    e destaques com degradê azul → ciano esverdeado (`#1e4fd8 → #38d4c4`); detalhes `#7fe6d6`.
+  - Modo claro: fundo `linear-gradient(150deg,#f3f7fd,#e6f5f6)`; vendidos `#0f2f8a → #14b3ad`.
+  - Títulos em Playfair Display ("Lote da *Sorte*", com a palavra Sorte em degradê), texto em
+    Inter; números livres em quadrado arredondado discreto.
+  - Claro/escuro segue o aparelho (`prefers-color-scheme`), sem botão.
+  - Referência visual aprovada: `docs/superpowers/specs/2026-11-27-visual-aprovado.html`.
+  - Sorteio continua marcando o número sorteado com um círculo. Só CSS, sem bibliotecas.
 
 ## Modelo de dados (rascunho)
 
