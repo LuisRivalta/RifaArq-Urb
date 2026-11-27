@@ -15,8 +15,8 @@
   --celula: #fff;
   --celula-texto: #8a9ab0;
   --borda: #d6e3ee;
-  --vendido-texto: var(--suave);
-  --x-vendido: color-mix(in srgb, var(--suave) 80%, transparent);
+  --vendido-bg: #e3e9f1;
+  --vendido-texto: #51657c; /* 4,91:1 sobre --vendido-bg */
   --painel: rgba(255, 255, 255, 0.7);
   --erro: #b3261e;
   --ok: #0e7f86;
@@ -43,8 +43,8 @@
     --celula: rgba(255, 255, 255, 0.05);
     --celula-texto: #86a3bd;
     --borda: rgba(255, 255, 255, 0.08);
-    --vendido-texto: color-mix(in srgb, var(--texto) 70%, transparent);
-    --x-vendido: color-mix(in srgb, var(--texto) 60%, transparent); /* ~4,1:1 no pior caso rgb(31,75,90) */
+    --vendido-bg: #0a1428;
+    --vendido-texto: var(--suave); /* 6,98:1 sobre --vendido-bg */
     --painel: rgba(255, 255, 255, 0.05);
     --erro: #ff9d94;
     --ok: #7fe6d6;
@@ -91,21 +91,14 @@ h3, .contador, caption { margin: 0 0 12px; font-size: 0.75rem; font-weight: 400;
 
 .grade { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); }
 .lote {
-  aspect-ratio: 1; display: grid; place-items: center; font-size: 0.8rem; border-radius: 8px; position: relative; overflow: hidden;
+  aspect-ratio: 1; display: grid; place-items: center; font-size: 0.8rem; border-radius: 8px;
   background: var(--degrade-botao); color: #fff; font-weight: 700; border: 1px solid transparent;
 }
-.lote.vendido { background: var(--celula); color: var(--vendido-texto); font-weight: 400; border-color: var(--borda); }
-/* X neutro: claro --suave 80%, escuro --texto 60% (>=3,5:1 sobre a celula) */
-.lote.vendido::before, .legenda .sw.vendido::before {
-  --x: var(--x-vendido);
-  content: ''; position: absolute; inset: 0; pointer-events: none;
-  background:
-    linear-gradient(to top right, transparent calc(50% - 1px), var(--x) calc(50% - 0.75px) calc(50% + 0.75px), transparent calc(50% + 1px)),
-    linear-gradient(to bottom right, transparent calc(50% - 1px), var(--x) calc(50% - 0.75px) calc(50% + 0.75px), transparent calc(50% + 1px));
-}
+.lote.vendido { background: var(--vendido-bg); color: var(--vendido-texto); font-weight: 600; border-color: var(--borda); text-decoration: line-through; text-decoration-thickness: 1.5px; } /* risco na cor do texto: 4,91:1 claro, 6,98:1 escuro */
 .legenda { margin: 12px 0 0; font-size: 0.75rem; color: var(--suave); display: flex; gap: 14px; align-items: center; }
 .legenda .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; background: var(--degrade-botao); border: 1px solid transparent; }
-.legenda .sw.vendido { background: var(--celula); border-color: var(--borda); position: relative; overflow: hidden; }
+.legenda .sw.vendido { background: var(--vendido-bg); border-color: var(--borda); position: relative; }
+.legenda .sw.vendido::after { content: ''; position: absolute; left: 2px; right: 2px; top: 50%; height: 1.5px; margin-top: -0.75px; background: var(--vendido-texto); }
 .rodape-publico { display: flex; justify-content: center; margin-top: 8px; }
 button.discreto { font-size: 0.8rem; padding: 6px 14px; min-height: 0; }
 .modal-ranking { padding: 8px 18px 18px; overflow-y: auto; flex: 1; min-height: 0; }
