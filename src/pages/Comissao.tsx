@@ -37,15 +37,15 @@ export default function Comissao() {
   if (sessao === undefined) return null
   if (!sessao)
     return (
-      <main className="prancha">
+      <main className="pagina">
         <Login />
       </main>
     )
 
   return (
-    <main className="prancha">
-      <header className="carimbo">
-        <span>COMISSÃO</span>
+    <main className="pagina">
+      <header className="topo">
+        <h1 className="nome">Comissão</h1>
         <button onClick={() => supabase.auth.signOut()}>Sair</button>
       </header>
       <nav className="abas" role="tablist">

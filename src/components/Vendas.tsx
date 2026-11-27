@@ -75,6 +75,7 @@ export function Vendas() {
           {erro}
         </p>
       )}
+      <div className="tabela">
       <table>
         <thead>
           <tr>
@@ -105,6 +106,7 @@ export function Vendas() {
           ))}
         </tbody>
       </table>
+      </div>
     </section>
   )
 }

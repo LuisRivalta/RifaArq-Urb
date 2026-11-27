@@ -75,11 +75,11 @@ export function Sorteio() {
   }
 
   if (!pronto) return null
-  if (erroCarga) return <p role="alert">{erroCarga}</p>
+  if (erroCarga) return <p role="alert" className="aviso">{erroCarga}</p>
   if (resultado)
     return (
       <section className="sorteio">
-        {erro && <p role="alert">{erro}</p>}
+        {erro && <p role="alert" className="aviso">{erro}</p>}
         <p className="sorteado">
           Número sorteado: <span className="circulo">{resultado.vendas.numero}</span>
         </p>
@@ -92,7 +92,7 @@ export function Sorteio() {
     <section className="sorteio">
       {girando !== null && <p className="girando" aria-live="off">{girando}</p>}
       {vendas.length === 0 && <p>Nenhum número vendido ainda</p>}
-      {erro && <p role="alert">{erro}</p>}
+      {erro && <p role="alert" className="aviso">{erro}</p>}
       <button onClick={sortear} disabled={vendas.length === 0 || girando !== null || enviando}>Sortear</button>
     </section>
   )

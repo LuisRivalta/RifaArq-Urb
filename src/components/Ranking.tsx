@@ -3,8 +3,8 @@ type Linha = { vendedor: string; quantidade: number }
 export function Ranking({ linhas }: { linhas: Linha[] }) {
   const ordenadas = [...linhas].sort((a, b) => b.quantidade - a.quantidade)
   return (
-    <table className="quadro">
-      <caption>Quadro de áreas</caption>
+    <table className="ranking">
+      <caption>Ranking de vendedores</caption>
       <thead>
         <tr>
           <th>Pos.</th>

@@ -40,10 +40,15 @@ export default function Publica() {
   }, [])
 
   return (
-    <main className="prancha">
-      <header className="carimbo">
-        <span>LOTE DA SORTE · ARQ &amp; URB · ESCALA 1:{TOTAL_NUMEROS}</span>
-        <strong>{vendidos.size}/{TOTAL_NUMEROS}</strong>
+    <main className="pagina">
+      <header className="topo">
+        <div>
+          <h1 className="nome">Lote da <i>Sorte</i></h1>
+          <p className="sub">Rifa · Arquitetura &amp; Urbanismo</p>
+        </div>
+        <div className="stat">
+          <b>{vendidos.size} / {TOTAL_NUMEROS}</b>vendidos
+        </div>
       </header>
       {erro && (
         <p role="alert" className="aviso">
@@ -55,8 +60,10 @@ export default function Publica() {
           Número sorteado: <b>{resultado.numero}</b> — vendido por {resultado.vendedor}
         </p>
       )}
-      <Grade vendidos={vendidos} />
-      <Ranking linhas={ranking} />
+      <div className="conteudo">
+        <Grade vendidos={vendidos} />
+        <Ranking linhas={ranking} />
+      </div>
     </main>
   )
 }

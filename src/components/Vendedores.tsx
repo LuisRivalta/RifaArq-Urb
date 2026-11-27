@@ -38,7 +38,7 @@ export function Vendedores({
           {erro}
         </p>
       )}
-      <ul>
+      <ul className="lista">
         {vendedores.map((v) => (
           <li key={v.id}>{v.nome}</li>
         ))}
