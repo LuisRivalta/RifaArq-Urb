@@ -1,38 +1,44 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { TOTAL_NUMEROS } from '../lib/numeros'
 import { Grade } from './Grade'
 import { CompartilharRifa } from './CompartilharRifa'
 
 export function NumerosComissao() {
-  const [vendidos, setVendidos] = useState<Set<number>>(new Set())
+  const [vendidos, setVendidos] = useState<Set<number> | null>(null)
   const [erro, setErro] = useState(false)
   const [carregando, setCarregando] = useState(false)
+  const vivo = useRef(true)
 
   const carregar = useCallback(async () => {
     setCarregando(true)
     const { data, error } = await supabase.from('numeros_vendidos').select('numero')
+    if (!vivo.current) return
     setCarregando(false)
-    if (error || !data) return setErro(true)
+    if (error || !data) return setErro(true) // mantém os últimos dados válidos
     setErro(false)
     setVendidos(new Set(data.map((x) => x.numero as number)))
   }, [])
 
   useEffect(() => {
+    vivo.current = true
     carregar()
+    return () => {
+      vivo.current = false
+    }
   }, [carregar])
 
   return (
     <section>
       <div className="compartilhar">
-        <span className="contador">{TOTAL_NUMEROS - vendidos.size} livres</span>
+        {vendidos && <span className="contador">{TOTAL_NUMEROS - vendidos.size} livres</span>}
         <button type="button" className="secundario" onClick={carregar} disabled={carregando}>
           {carregando ? 'Atualizando…' : 'Atualizar'}
         </button>
         <CompartilharRifa vendidos={vendidos} />
       </div>
       {erro && <p role="alert" className="aviso">Não foi possível carregar os números.</p>}
-      <Grade vendidos={vendidos} />
+      {vendidos ? <Grade vendidos={vendidos} /> : !erro && <p className="contador">Carregando…</p>}
     </section>
   )
 }

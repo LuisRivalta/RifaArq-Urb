@@ -21,6 +21,7 @@ const doisDig = (n: number) => String(n).padStart(2, '0')
 
 export async function gerarImagemRifa(vendidos: Set<number>, opcoes: { tema?: 'escuro' | 'claro' } = {}): Promise<Blob> {
   const t = TEMAS[opcoes.tema ?? 'escuro']
+  await Promise.all([document.fonts?.load('700 20px Inter'), document.fonts?.load('700 60px "Playfair Display"')]).catch(() => {})
   await document.fonts?.ready
   const titulo = document.fonts?.check('48px "Playfair Display"') ? '"Playfair Display", serif' : 'Georgia, serif'
   const corpo = 'Inter, system-ui, sans-serif'
@@ -73,11 +74,13 @@ export async function gerarImagemRifa(vendidos: Set<number>, opcoes: { tema?: 'e
       c.font = `500 ${Math.round(g.tamanho * 0.36)}px ${corpo}`
       c.fillText(String(n), cx, cy)
       c.strokeStyle = t.suave
-      c.lineWidth = 2
+      c.globalAlpha = 0.55
+      c.lineWidth = 1.5
       c.beginPath()
       c.moveTo(x + g.tamanho * 0.22, cy)
       c.lineTo(x + g.tamanho * 0.78, cy)
       c.stroke()
+      c.globalAlpha = 1
     } else {
       const gr = c.createLinearGradient(x, y, x + g.tamanho, y + g.tamanho)
       gr.addColorStop(0, '#1e4fd8')

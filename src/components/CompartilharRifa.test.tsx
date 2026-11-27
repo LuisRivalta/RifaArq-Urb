@@ -15,37 +15,61 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+const pronto = () => screen.findByRole('button', { name: 'Compartilhar' }).then(async (b) => {
+  await waitFor(() => expect(b).toBeEnabled())
+  return b
+})
+function espiarDownload() {
+  URL.createObjectURL = vi.fn(() => 'blob:x')
+  URL.revokeObjectURL = vi.fn()
+  return vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+}
+
 describe('CompartilharRifa', () => {
-  it('usa navigator.share quando canShare aceita arquivos', async () => {
+  it('desabilitado sem dados', () => {
+    render(<CompartilharRifa vendidos={null} />)
+    expect(screen.getByRole('button', { name: 'Compartilhar' })).toBeDisabled()
+  })
+
+  it('usa navigator.share com o arquivo já pronto', async () => {
     const share = vi.fn(() => Promise.resolve())
     nav.canShare = () => true
     nav.share = share
     render(<CompartilharRifa vendidos={new Set([1])} />)
-    await userEvent.click(screen.getByRole('button', { name: /Compartilhar/ }))
-    await waitFor(() => expect(share).toHaveBeenCalled())
+    await userEvent.click(await pronto())
+    expect(share).toHaveBeenCalled()
     const arg = (share.mock.calls[0] as unknown as [ShareData])[0]
     expect(arg.title).toBe('Lote da Sorte')
     expect(arg.files?.[0].name).toMatch(/^lote-da-sorte-\d{4}-\d{2}-\d{2}\.png$/)
   })
 
   it('baixa o PNG quando não dá para compartilhar', async () => {
-    URL.createObjectURL = vi.fn(() => 'blob:x')
-    URL.revokeObjectURL = vi.fn()
-    const clique = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const clique = espiarDownload()
     render(<CompartilharRifa vendidos={new Set()} />)
-    await userEvent.click(screen.getByRole('button', { name: /Compartilhar/ }))
-    await waitFor(() => expect(clique).toHaveBeenCalled())
+    await userEvent.click(await pronto())
+    expect(clique).toHaveBeenCalled()
     expect((clique.mock.contexts[0] as HTMLAnchorElement).download).toMatch(/^lote-da-sorte-.*\.png$/)
   })
 
-  it('cancelar o compartilhamento não mostra erro', async () => {
+  it('NotAllowedError do share cai no download', async () => {
+    const clique = espiarDownload()
+    nav.canShare = () => true
+    nav.share = () => Promise.reject(new DOMException('gesto', 'NotAllowedError'))
+    render(<CompartilharRifa vendidos={new Set()} />)
+    await userEvent.click(await pronto())
+    await waitFor(() => expect(clique).toHaveBeenCalled())
+  })
+
+  it('cancelar o compartilhamento não mostra erro nem baixa', async () => {
+    const clique = espiarDownload()
     const share = vi.fn(() => Promise.reject(new DOMException('cancelado', 'AbortError')))
     nav.canShare = () => true
     nav.share = share
     render(<CompartilharRifa vendidos={new Set()} />)
-    await userEvent.click(screen.getByRole('button', { name: /Compartilhar/ }))
+    await userEvent.click(await pronto())
     await waitFor(() => expect(share).toHaveBeenCalled())
-    await waitFor(() => expect(screen.getByRole('button', { name: /Compartilhar/ })).toBeEnabled())
+    await new Promise((r) => setTimeout(r, 0))
+    expect(clique).not.toHaveBeenCalled()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

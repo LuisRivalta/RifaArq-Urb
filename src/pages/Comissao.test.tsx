@@ -21,6 +21,8 @@ vi.mock('../lib/supabase', () => {
   }
 })
 
+vi.mock('../lib/imagemRifa', () => ({ gerarImagemRifa: () => Promise.resolve(new Blob(['x'])) }))
+
 import Comissao from './Comissao'
 
 describe('Comissao', () => {
@@ -31,7 +33,7 @@ describe('Comissao', () => {
     await userEvent.click(aba)
     expect(await screen.findByText('1 de 270 vendidos')).toBeInTheDocument()
     expect(screen.getByLabelText('Número 7, vendido')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Compartilhar/ })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Compartilhar' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Atualizar' })).toBeInTheDocument()
   })
   it('tem link discreto para a página pública', async () => {

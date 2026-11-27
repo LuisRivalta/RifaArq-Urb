@@ -5,10 +5,12 @@ import { CompartilharRifa } from '../components/CompartilharRifa'
 import { supabase } from '../lib/supabase'
 import { TOTAL_NUMEROS } from '../lib/numeros'
 
+const VAZIO = new Set<number>()
+
 type Resultado = { numero: number; vendedor: string }
 
 export default function Publica() {
-  const [vendidos, setVendidos] = useState<Set<number>>(new Set())
+  const [vendidos, setVendidos] = useState<Set<number> | null>(null)
   const [ranking, setRanking] = useState<{ vendedor: string; quantidade: number }[]>([])
   const [resultado, setResultado] = useState<Resultado | null>(null)
   const [erro, setErro] = useState(false)
@@ -69,7 +71,7 @@ export default function Publica() {
           <p className="sub">Rifa · Arquitetura &amp; Urbanismo</p>
         </div>
         <div className="stat">
-          <b>{vendidos.size} / {TOTAL_NUMEROS}</b>vendidos
+          <b>{vendidos?.size ?? 0} / {TOTAL_NUMEROS}</b>vendidos
         </div>
       </header>
       {erro && (
@@ -83,7 +85,7 @@ export default function Publica() {
         </p>
       )}
       <CompartilharRifa vendidos={vendidos} />
-      <Grade vendidos={vendidos} />
+      <Grade vendidos={vendidos ?? VAZIO} />
       <div className="rodape-publico">
         <button type="button" ref={botao} className="secundario discreto" onClick={() => setAberto(true)}>
           Ver ranking
