@@ -229,7 +229,6 @@ html, body { overflow-x: clip; }
 .bloco { display: grid; gap: 14px; padding: 22px 24px; border-bottom: 1px solid var(--borda); }
 .bloco:last-child { border-bottom: 0; }
 .bloco h3 { margin: 0; font-weight: 600; letter-spacing: 0.12em; }
-.bloco-topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .dois { display: grid; gap: 14px; }
 .dois > * { min-width: 0; }
 .vazio-texto { margin: 0; color: var(--suave); font-size: 0.9rem; }
@@ -238,11 +237,6 @@ button.escolha-botao:hover { border-color: var(--realce); color: var(--realce); 
 .escolha-acao { display: grid; justify-items: center; gap: 8px; margin-top: 12px; }
 .escolha-acao.vazio { margin-top: 0; padding: 24px 16px; text-align: center; cursor: pointer; border: 2px dashed var(--borda); border-radius: 14px; background: var(--celula); }
 .escolha-acao.vazio:hover { border-color: var(--realce); }
-button.link {
-  border: 0; background: none; padding: 10px 0; min-height: 44px; color: var(--realce);
-  font-size: 0.85rem; font-weight: 600; letter-spacing: 0; text-transform: none;
-}
-button.link:hover { text-decoration: underline; }
 .seg { display: inline-flex; justify-self: start; padding: 3px; border: 1px solid var(--borda); border-radius: 10px; background: var(--celula); }
 .seg label {
   position: relative; display: block; padding: 10px 20px; min-height: 44px; border-radius: 8px; cursor: pointer;
@@ -271,7 +265,6 @@ button.link:hover { text-decoration: underline; }
 @media (max-width: 899px) {
   .registro { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
   .bloco { padding: 18px 16px; }
-  .so-desktop { display: none; }
 }
 
 @media (min-width: 900px) {
