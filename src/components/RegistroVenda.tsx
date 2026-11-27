@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { parseNumeros } from '../lib/numeros'
+import { Seletor } from './Seletor'
 
 const MAX_BYTES = 5 * 1024 * 1024
 
@@ -83,17 +84,12 @@ export function RegistroVenda({ vendedores, onRegistrado }: Props) {
 
   return (
     <form className="form" onSubmit={enviar}>
-      <label>
-        Vendedor
-        <select value={vendedorId} onChange={(e) => setVendedorId(e.target.value)}>
-          <option value="">Selecione…</option>
-          {vendedores.map((v) => (
-            <option key={v.id} value={v.id}>
-              {v.nome}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Seletor
+        rotulo="Vendedor"
+        valor={vendedorId}
+        onChange={setVendedorId}
+        opcoes={vendedores.map((v) => ({ valor: String(v.id), rotulo: v.nome }))}
+      />
       <label>
         Comprador
         <input value={comprador} onChange={(e) => setComprador(e.target.value)} />

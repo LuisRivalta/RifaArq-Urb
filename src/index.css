@@ -142,3 +142,24 @@ section > .aviso { margin-bottom: 12px; }
 }
 @keyframes marcar { from { transform: scale(2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .circulo { animation: none; } }
+
+/* Seletor personalizado */
+.seletor { position: relative; display: grid; gap: 6px; }
+.rotulo { font-size: 0.7rem; font-weight: 600; color: var(--suave); letter-spacing: 0.2em; text-transform: uppercase; }
+.seletor-botao {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-height: 44px;
+  font: 1rem var(--fonte); letter-spacing: 0; text-transform: none; text-align: left;
+  padding: 10px 12px; border: 1px solid var(--borda); border-radius: 10px; background: var(--celula); color: var(--texto);
+}
+.seletor-botao svg { color: var(--realce); flex: none; transition: transform 0.15s; }
+.seletor-botao[aria-expanded='true'] svg { transform: rotate(180deg); }
+.seletor .vazio { color: var(--suave); }
+.seletor-lista {
+  position: absolute; z-index: 20; top: 100%; left: 0; right: 0; margin: 6px 0 0; padding: 6px; list-style: none;
+  max-height: 260px; overflow-y: auto; border: 1px solid var(--borda); border-radius: 12px;
+  background: var(--fundo-solido); box-shadow: 0 12px 32px rgba(13, 27, 61, 0.22);
+}
+.seletor-lista li { padding: 10px 12px; border-radius: 8px; cursor: pointer; min-height: 40px; }
+.seletor-lista li.ativo { background: var(--painel); outline: 1px solid var(--borda); }
+.seletor-lista li[aria-selected='true'] { color: var(--realce); font-weight: 700; }
+.seletor-lista li[aria-selected='true']::after { content: ' ✓'; }

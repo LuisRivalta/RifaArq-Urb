@@ -20,7 +20,8 @@ const vendedores = [{ id: 7, nome: 'Ana' }]
 const foto = () => new File(['x'], 'comp.png', { type: 'image/png' })
 
 async function preencher(user: ReturnType<typeof userEvent.setup>, numeros = '5, 2') {
-  await user.selectOptions(screen.getByLabelText('Vendedor'), '7')
+  await user.click(screen.getByRole('combobox', { name: 'Vendedor' }))
+  await user.click(screen.getByRole('option', { name: 'Ana' }))
   await user.type(screen.getByLabelText('Comprador'), 'Beto')
   await user.type(screen.getByLabelText('Números'), numeros)
 }
