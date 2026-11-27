@@ -75,7 +75,7 @@ export function Vendas() {
           {erro}
         </p>
       )}
-      <div className="tabela">
+      <div className="tabela cartoes">
       <table>
         <thead>
           <tr>
@@ -89,10 +89,10 @@ export function Vendas() {
         <tbody>
           {lista.map((v) => (
             <tr key={v.id}>
-              <td>{v.numero}</td>
-              <td>{v.vendedores?.nome}</td>
-              <td>{v.comprador}</td>
-              <td>
+              <td data-rotulo="Nº">{v.numero}</td>
+              <td data-rotulo="Vendedor">{v.vendedores?.nome}</td>
+              <td data-rotulo="Comprador">{v.comprador}</td>
+              <td data-rotulo="Comprovante">
                 {v.pagamento === 'pix' && v.comprovante_path ? (
                   <button onClick={() => ver(v.comprovante_path!)}>Ver comprovante</button>
                 ) : (

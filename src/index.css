@@ -204,3 +204,46 @@ button.secundario { background: var(--celula); color: var(--realce); border: 1px
   .modal { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; border: 0; }
   .modal-corpo { height: 100%; }
 }
+
+/* Layout da comissao: duas colunas no desktop, tudo empilhado no celular */
+html, body { overflow-x: clip; }
+.pagina.larga { max-width: 1200px; }
+.pagina > * { min-width: 0; }
+.abas { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding: 2px; border-bottom: 1px solid var(--borda); padding-bottom: 12px; }
+.abas button { flex: none; min-height: 44px; }
+.registro { display: grid; gap: 20px; align-items: start; }
+.registro > .form { min-width: 0; }
+@media (min-width: 900px) {
+  .registro { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 28px; }
+  .lateral { position: sticky; top: 20px; }
+}
+.zona {
+  display: grid; justify-items: center; gap: 10px; padding: 24px 16px; text-align: center; cursor: pointer;
+  border: 2px dashed var(--borda); border-radius: 14px; background: var(--celula); transition: border-color 0.15s, background 0.15s;
+}
+.zona:hover, .zona.arrastando, .zona:has(input:focus-visible) { border-color: var(--realce); }
+.zona.arrastando { background: var(--painel); }
+.zona-texto { font-size: 0.95rem; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--texto); overflow-wrap: anywhere; }
+.bloqueado .zona { cursor: not-allowed; }
+.bloqueado .zona-texto { color: inherit; }
+.previa { max-width: 100%; max-height: 180px; border-radius: 10px; object-fit: contain; }
+.resumo { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 14px; padding: 14px 0; border-top: 1px solid var(--borda); border-bottom: 1px solid var(--borda); }
+.resumo dt { font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--suave); align-self: center; }
+.resumo dd { margin: 0; overflow-wrap: anywhere; }
+.lateral button[type='submit'] { min-height: 48px; font-size: 0.85rem; }
+.form.linha { flex-wrap: wrap; }
+.form.linha label { flex: 1 1 200px; }
+.tabela tbody tr:hover { background: var(--painel); }
+
+@media (max-width: 640px) {
+  .pagina { padding: 20px 16px 40px; gap: 20px; }
+  .nome { font-size: 2rem; }
+  .form { padding: 16px; }
+  .cartoes table, .cartoes tbody, .cartoes tr, .cartoes td { display: block; }
+  .cartoes thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .cartoes tr { margin-bottom: 12px; padding: 8px 14px; border: 1px solid var(--borda); border-radius: 12px; background: var(--painel); }
+  .cartoes td { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; overflow-wrap: anywhere; }
+  .cartoes td:last-child { border-bottom: 0; justify-content: flex-end; }
+  .cartoes td[data-rotulo]::before { content: attr(data-rotulo); font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--realce); }
+  .cartoes button { min-height: 40px; }
+}

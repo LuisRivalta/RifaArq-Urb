@@ -43,12 +43,15 @@ export default function Comissao() {
     )
 
   return (
-    <main className="pagina">
+    <main className="pagina larga">
       <header className="topo">
-        <h1 className="nome">Comissão</h1>
-        <button onClick={() => supabase.auth.signOut()}>Sair</button>
+        <div>
+          <h1 className="nome">Comissão</h1>
+          <p className="sub">Lote da Sorte · área restrita</p>
+        </div>
+        <button className="secundario" onClick={() => supabase.auth.signOut()}>Sair</button>
       </header>
-      <nav className="abas" role="tablist">
+      <nav className="abas" role="tablist" aria-label="Seções">
         {ABAS.map((a) => (
           <button key={a} role="tab" aria-selected={a === aba} onClick={() => setAba(a)}>
             {a}
