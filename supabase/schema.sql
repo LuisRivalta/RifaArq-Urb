@@ -82,6 +82,12 @@ create table public.sorteios (
 );
 
 -- Rifas excluídas: só quem excluiu pode apagar os comprovantes que sobraram no bucket.
+-- Superadmin: vê e edita todas as rifas como dono. Só funções definer leem esta tabela.
+create table public.superadmins (
+  user_id uuid primary key references auth.users on delete cascade,
+  criado_em timestamptz not null default now()
+);
+
 create table public.rifas_excluidas (
   id uuid primary key,
   excluida_por uuid not null,
@@ -90,15 +96,23 @@ create table public.rifas_excluidas (
 
 -- ============================================================ funções de acesso
 
+create or replace function public.eh_superadmin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.superadmins where user_id = auth.uid());
+$$;
+
+-- Superadmin conta como membro e dono de toda rifa: RLS, storage e exigir_* herdam isso.
 create or replace function public.eh_membro(p_rifa uuid) returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from public.rifa_membros
+  select public.eh_superadmin()
+      or exists (select 1 from public.rifa_membros
                   where rifa_id = p_rifa and user_id = auth.uid());
 $$;
 
 create or replace function public.eh_dono(p_rifa uuid) returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from public.rifa_membros
+  select public.eh_superadmin()
+      or exists (select 1 from public.rifa_membros
                   where rifa_id = p_rifa and user_id = auth.uid() and papel = 'dono');
 $$;
 
@@ -255,11 +269,16 @@ $$;
 create or replace function public.minhas_rifas()
 returns table (id uuid, codigo text, nome text, total int, papel text, vendidos int, encerrada boolean)
 language sql stable security definer set search_path = public as $$
-  select r.id, r.codigo, r.nome, r.total_numeros, m.papel,
+  -- superadmin vê todas; papel: 'dono' real > 'superadmin' > papel real
+  select r.id, r.codigo, r.nome, r.total_numeros,
+         case when m.papel = 'dono' then 'dono'
+              when public.eh_superadmin() then 'superadmin'
+              else m.papel end,
          (select count(*)::int from public.vendas v where v.rifa_id = r.id),
          r.encerrada_em is not null
     from public.rifas r
-    join public.rifa_membros m on m.rifa_id = r.id and m.user_id = auth.uid()
+    left join public.rifa_membros m on m.rifa_id = r.id and m.user_id = auth.uid()
+   where m.user_id is not null or public.eh_superadmin()
    order by r.criada_em desc;
 $$;
 
@@ -580,7 +599,8 @@ $$;
 
 -- O Supabase concede tudo a anon/authenticated por padrão: fechar e abrir só o necessário.
 revoke all on public.rifas, public.rifa_membros, public.rifa_convites, public.premios,
-  public.premios_ranking, public.vendedores, public.vendas, public.sorteios, public.rifas_excluidas
+  public.premios_ranking, public.vendedores, public.vendas, public.sorteios, public.rifas_excluidas,
+  public.superadmins
   from anon, authenticated, public;
 grant select on public.rifas, public.rifa_membros, public.rifa_convites, public.vendas, public.sorteios
   to authenticated;
@@ -590,6 +610,7 @@ grant usage on all sequences in schema public to authenticated;
 
 revoke all on function
   public.exigir_membro(uuid), public.exigir_dono(uuid), public.proteger_premio(),
+  public.eh_superadmin(),
   public.eh_membro(uuid), public.eh_dono(uuid), public.comprovante_permitido(text),
   public.criar_rifa(text, int), public.atualizar_rifa(uuid, text, int),
   public.excluir_rifa(uuid, text), public.minhas_rifas(), public.rifa_publica(text),
@@ -622,6 +643,7 @@ alter table public.vendedores enable row level security;
 alter table public.vendas enable row level security;
 alter table public.sorteios enable row level security;
 alter table public.rifas_excluidas enable row level security; -- sem policy: só funções
+alter table public.superadmins enable row level security;     -- sem policy: só funções
 
 create policy rifas_select on public.rifas for select to authenticated using (public.eh_membro(id));
 create policy rifa_membros_select on public.rifa_membros for select to authenticated

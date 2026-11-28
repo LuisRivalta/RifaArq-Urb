@@ -70,6 +70,15 @@ describe('Comissao', () => {
     expect(screen.getByRole('heading', { name: 'Adicionar colaborador' })).toBeInTheDocument()
   })
 
+  it('superadmin vê abas de dono e o selo', async () => {
+    m.rifas = [rifa('superadmin')]
+    render(<Comissao codigo="natal-abc" />)
+    expect(await screen.findByText('Superadmin')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('tab', { name: 'Configurações' }))
+    expect(screen.getByRole('heading', { name: 'Dados da rifa' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Colaboradores' })).toBeInTheDocument()
+  })
+
   it('erro ao recarregar mantém a rifa e mostra aviso', async () => {
     m.rifas = [rifa('dono')]
     render(<Comissao codigo="natal-abc" />)

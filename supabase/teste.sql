@@ -8,6 +8,7 @@ declare
   ub uuid := gen_random_uuid(); -- colaborador
   uc uuid := gen_random_uuid(); -- estranho
   ud uuid := gen_random_uuid(); -- conta criada depois do convite
+  ue uuid := gen_random_uuid(); -- superadmin (não membro)
   cod text;
   cod2 text;
   r uuid;
@@ -248,6 +249,39 @@ begin
   assert (select count(*) from rifas where id = r2) = 0, 'rifa deveria ter sido excluída';
   reset role;
   assert (select count(*) from vendas where rifa_id = r2) = 0, 'vendas da rifa excluída ficaram';
+
+  -- ---------------------------------------------------------------- superadmin
+  insert into auth.users (id, email) values (ue, 'super@teste.local');
+  insert into superadmins (user_id) values (ue);
+  set local role authenticated;
+  perform set_config('request.jwt.claims', json_build_object('sub', ue, 'role', 'authenticated')::text, true);
+  assert (select count(*) from rifas where id = r) = 1, 'superadmin deveria ler a rifa';
+  perform atualizar_rifa(r, 'Rifa Super', (select total_numeros from rifas where id = r));
+  assert (select nome from rifas where id = r) = 'Rifa Super', 'superadmin deveria editar';
+  assert (select papel from minhas_rifas() where id = r) = 'superadmin', 'papel superadmin';
+  -- superadmin que também é colaborador recebe 'superadmin'
+  reset role;
+  insert into rifa_membros (rifa_id, user_id, papel) values (r, ue, 'colaborador');
+  set local role authenticated;
+  assert (select papel from minhas_rifas() where id = r) = 'superadmin', 'superadmin colaborador';
+  assert (select count(*) from membros_rifa(r)) >= 1, 'superadmin vê membros';
+  perform salvar_premiacao(r, '["1º"]'::jsonb);
+  assert convidar_colaborador(r, 'estranho@teste.local') = 'adicionado', 'superadmin convida';
+  perform remover_colaborador(r, uc);
+  -- estranho (não membro, não superadmin) continua sem acesso
+  perform set_config('request.jwt.claims', json_build_object('sub', uc, 'role', 'authenticated')::text, true);
+  assert (select count(*) from rifas where id = r) = 0, 'estranho não lê';
+  assert (select count(*) from minhas_rifas()) = 0, 'estranho sem rifas';
+  msg := null;
+  begin perform atualizar_rifa(r, 'X', 1); exception when others then msg := sqlerrm; end;
+  assert msg = 'Você não tem acesso a esta rifa.', 'estranho edita: ' || coalesce(msg, 'sem erro');
+  msg := null;
+  begin perform eh_superadmin(); exception when others then msg := sqlerrm; end;
+  assert msg is not null, 'eh_superadmin não deve ser chamável direto';
+  msg := null;
+  begin perform count(*) from superadmins; exception when others then msg := sqlerrm; end;
+  assert msg is not null, 'tabela superadmins não deve ser legível';
+  reset role;
 
   raise notice 'TODOS OS TESTES PASSARAM';
 end

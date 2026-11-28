@@ -85,6 +85,7 @@ h1, h2, .nome { font-family: var(--fonte-titulo); }
 h3, .contador, caption { margin: 0 0 12px; font-size: 0.75rem; font-weight: 400; letter-spacing: 0.3em; color: var(--realce); text-align: left; }
 
 .aviso { margin: 0; padding: 10px 14px; border: 1px solid var(--erro); border-radius: 10px; color: var(--erro); background: var(--painel); }
+.selo { padding: 2px 8px; border: 1px solid currentColor; border-radius: 999px; }
 .ok { margin: 0; padding: 10px 14px; border: 1px solid var(--ok); border-radius: 10px; color: var(--ok); background: var(--painel); }
 .destaque { margin: 0; padding: 20px; border-radius: 14px; text-align: center; font-size: 1.1rem; color: #fff; background: var(--degrade-botao); }
 .destaque b { font: 700 2.6rem var(--fonte-titulo); }

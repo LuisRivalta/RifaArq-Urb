@@ -29,6 +29,14 @@ describe('Painel', () => {
     expect(screen.getByRole('link', { name: 'Administrar' })).toHaveAttribute('href', '#/r/natal-abc/admin')
     expect(rpc).toHaveBeenCalledWith('minhas_rifas')
   })
+  it('rifa de superadmin mostra o selo', async () => {
+    rpc.mockResolvedValue({
+      data: [{ id: '2', codigo: 'x-abc', nome: 'Rifa X', total: 10, papel: 'superadmin', vendidos: 0, encerrada: false }],
+      error: null,
+    })
+    render(<Painel />)
+    expect(await screen.findByText('Superadmin')).toHaveClass('selo')
+  })
   it('nova rifa chama criar_rifa e navega para o admin', async () => {
     rpc.mockImplementation((f: string) =>
       Promise.resolve(f === 'criar_rifa' ? { data: 'festa-x1y', error: null } : { data: [], error: null }),

@@ -73,7 +73,7 @@ export default function Painel() {
         <section key={r.id} className="cartao form">
           <h2>{r.nome}</h2>
           <p className="sub">
-            <span>{r.papel === 'dono' ? 'Dono' : 'Colaborador'}</span> · <span>{`${r.vendidos} de ${r.total} vendidos`}</span>
+            {r.papel === 'superadmin' ? <span className="selo">Superadmin</span> : <span>{r.papel === 'dono' ? 'Dono' : 'Colaborador'}</span>} · <span>{`${r.vendidos} de ${r.total} vendidos`}</span>
             {r.encerrada && ' · encerrada'}
           </p>
           <CopiarLink codigo={r.codigo} />

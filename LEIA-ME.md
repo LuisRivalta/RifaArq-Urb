@@ -55,6 +55,11 @@ Faça na ordem:
 
 **Excluir uma rifa (só o dono):** botão de excluir na administração; é preciso digitar o nome da rifa para confirmar. Apaga tudo dela: vendas, vendedores, sorteios e comprovantes. Não tem volta.
 
+## Superadmin
+O superadmin vê **todas** as rifas no painel (com o selo "Superadmin") e pode fazer tudo o que o dono faz em qualquer uma.
+- **Ligar:** abra `supabase/migracao-2026-11-28-superadmin.sql`, troque `COLOQUE_SEU_EMAIL` pelo e-mail da sua conta e rode o arquivo inteiro no **SQL Editor**. Pode rodar de novo (ex.: para outro e-mail). Depois rode `supabase/teste.sql` uma vez.
+- **Desligar:** no SQL Editor, `delete from public.superadmins where user_id = (select id from auth.users where lower(email) = lower('seu@email'));`
+
 ## Segurança dos comprovantes
 - Só são aceitos foto (JPG, PNG, WEBP, HEIC/HEIF do iPhone) ou PDF, até 5 MB. O app confere os primeiros bytes do arquivo, não só o nome: arquivo renomeado ou SVG é recusado.
 - O nome salvo é sorteado e o banco só aceita esse formato. Arquivo enviado não pode ser alterado, só apagado.

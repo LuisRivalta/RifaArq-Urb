@@ -58,7 +58,8 @@ export default function Comissao({ codigo = '' }: { codigo?: string }) {
     carregarVendedores()
   }, [carregarVendedores])
 
-  const abas: readonly Aba[] = rifa?.papel === 'dono' ? [...ABAS, ...ABAS_DONO] : ABAS
+  const dono = rifa?.papel === 'dono' || rifa?.papel === 'superadmin'
+  const abas: readonly Aba[] = dono ? [...ABAS, ...ABAS_DONO] : ABAS
 
   function teclaAba(e: KeyboardEvent) {
     const i = abas.indexOf(aba)
@@ -91,7 +92,7 @@ export default function Comissao({ codigo = '' }: { codigo?: string }) {
       <header className="topo">
         <div>
           <h1 className="nome">{rifa.nome}</h1>
-          <p className="sub">Administração · {rifa.papel === 'dono' ? 'dono' : 'colaborador'}</p>
+          <p className="sub">Administração · {rifa.papel === 'superadmin' ? <span className="selo">Superadmin</span> : rifa.papel === 'dono' ? 'dono' : 'colaborador'}</p>
         </div>
         <div className="topo-acoes">
           <a href="#/painel" className="link-publica">← Minhas rifas</a>
@@ -123,7 +124,7 @@ export default function Comissao({ codigo = '' }: { codigo?: string }) {
         {aba === 'Vendas' && <Vendas rifaId={rifa.id} encerrada={rifa.encerrada} />}
         {aba === 'Ranking' && <RankingComissao rifaId={rifa.id} />}
         {aba === 'Vendedores' && <Vendedores rifaId={rifa.id} vendedores={vendedores} onMudou={carregarVendedores} />}
-        {aba === 'Sorteio' && <Sorteio rifaId={rifa.id} dono={rifa.papel === 'dono'} onSorteou={carregarRifa} />}
+        {aba === 'Sorteio' && <Sorteio rifaId={rifa.id} dono={dono} onSorteou={carregarRifa} />}
         {aba === 'Configurações' && (
           <ConfiguracoesRifa rifaId={rifa.id} codigo={rifa.codigo} nome={rifa.nome} total={rifa.total} onMudou={carregarRifa} />
         )}
