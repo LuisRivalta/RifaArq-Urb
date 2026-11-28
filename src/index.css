@@ -418,3 +418,13 @@ main > .acesso-comissao { display: flex; width: fit-content; margin: 4px auto 0;
 .rifa-card-share:hover { background: var(--borda); }
 .rifa-card-share:focus-visible { outline: 2px solid var(--realce); outline-offset: 1px; }
 .rifa-card-aviso { position: absolute; top: 12px; right: 48px; z-index: 1; padding: 2px 8px; border-radius: 999px; background: var(--celula); border: 1px solid var(--ok); color: var(--ok); font-size: 0.75rem; }
+
+/* Linhas de premio nas configuracoes: caixa com respiro, controles de 44px alinhados ao campo */
+.lista li.form.linha { padding: 14px; margin-top: 10px; gap: 8px; align-items: end; border-bottom: 1px solid var(--borda); }
+.lista li.form.linha button { min-height: 44px; }
+.lista li.form.linha button[aria-label^='Subir'], .lista li.form.linha button[aria-label^='Descer'] { width: 44px; padding: 0; }
+.lista li.form.linha input { min-height: 44px; }
+@media (max-width: 519px) {
+  .lista li.form.linha label { flex-basis: 100%; }
+  .lista li.form.linha button:first-of-type { margin-left: auto; }
+}
