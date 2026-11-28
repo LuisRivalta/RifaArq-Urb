@@ -300,6 +300,16 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   tok := gerar_link_convite(r);
   assert length(tok) = 32, 'token deveria ter 32 hex';
+  assert link_convite(r) = tok, 'dono lê o link';
+  perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
+  msg := null;
+  begin perform convite_token from rifas where id = r; exception when others then msg := sqlerrm; end;
+  assert msg is not null, 'colaborador não deve ler convite_token direto';
+  msg := null;
+  begin perform link_convite(r); exception when others then msg := sqlerrm; end;
+  assert msg is not null, 'colaborador não usa link_convite';
+  assert (select nome from rifas where id = r) is not null, 'colaborador ainda lê as outras colunas';
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   reset role;
   set local role anon;
   assert info_convite(tok)->>'rifa_nome' = (select nome from rifas where id = r), 'anon info_convite';
@@ -348,12 +358,28 @@ begin
   assert (select papel = 'colaborador' and not pode_aprovar from rifa_membros where rifa_id = r and user_id = uf),
     'F aprovado como colaborador sem permissão';
   assert not exists (select 1 from rifa_membros where rifa_id = r and user_id = ug), 'G recusado';
-  -- trocar invalida o anterior; desativar desliga
+  -- trocar invalida o anterior e descarta pedidos; desativar desliga e descarta pedidos
+  perform set_config('request.jwt.claims', json_build_object('sub', ug, 'role', 'authenticated')::text, true);
+  assert pedir_entrada(tok) = 'pedido', 'G pede de novo';
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
-  assert gerar_link_convite(r) <> tok, 'trocar gera token novo';
-  assert info_convite(tok) is null, 'token antigo invalidado';
+  msg := tok;
+  tok := gerar_link_convite(r);
+  assert tok <> msg and info_convite(msg) is null, 'trocar invalida o token antigo';
+  assert info_convite(tok) is not null, 'token novo vale';
+  assert (select count(*) from pedidos_rifa(r)) = 0, 'trocar apaga pedidos';
+  perform set_config('request.jwt.claims', json_build_object('sub', ug, 'role', 'authenticated')::text, true);
+  assert pedir_entrada(tok) = 'pedido', 'G pede pelo link novo';
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   perform desativar_link_convite(r);
-  assert (select convite_token from rifas where id = r) is null, 'link desativado';
+  assert link_convite(r) is null, 'link desativado';
+  assert (select count(*) from pedidos_rifa(r)) = 0, 'desativar apaga pedidos';
+  -- convidar direto apaga o pedido da pessoa
+  tok := gerar_link_convite(r);
+  perform set_config('request.jwt.claims', json_build_object('sub', ug, 'role', 'authenticated')::text, true);
+  assert pedir_entrada(tok) = 'pedido', 'G pede mais uma vez';
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  assert convidar_colaborador(r, 'link2@teste.local') = 'adicionado', 'G convidado direto';
+  assert (select count(*) from pedidos_rifa(r)) = 0, 'convidar apaga o pedido';
   reset role;
 
   raise notice 'TODOS OS TESTES PASSARAM';

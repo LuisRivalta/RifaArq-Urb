@@ -470,6 +470,7 @@ begin
   if v_user is not null then
     insert into public.rifa_membros (rifa_id, user_id, papel)
       values (p_rifa, v_user, 'colaborador') on conflict (rifa_id, user_id) do nothing;
+    delete from public.rifa_pedidos where rifa_id = p_rifa and user_id = v_user;
     return 'adicionado';
   end if;
 
@@ -520,6 +521,9 @@ begin
       from public.rifa_convites c where lower(c.email) = v_email
     on conflict (rifa_id, user_id) do nothing;
   get diagnostics v_n = row_count;
+  delete from public.rifa_pedidos p
+   where p.user_id = v_uid
+     and exists (select 1 from public.rifa_convites c where c.rifa_id = p.rifa_id and lower(c.email) = v_email);
   delete from public.rifa_convites where lower(email) = v_email;
   return v_n;
 end;
@@ -632,6 +636,8 @@ declare
   v_token text := replace(gen_random_uuid()::text, '-', '');
 begin
   perform public.exigir_dono(p_rifa);
+  -- trocar o link descarta os pedidos feitos pelo link antigo
+  delete from public.rifa_pedidos where rifa_id = p_rifa;
   update public.rifas set convite_token = v_token where id = p_rifa;
   return v_token;
 end;
@@ -641,7 +647,16 @@ create or replace function public.desativar_link_convite(p_rifa uuid) returns vo
 language plpgsql security definer set search_path = public as $$
 begin
   perform public.exigir_dono(p_rifa);
+  delete from public.rifa_pedidos where rifa_id = p_rifa;
   update public.rifas set convite_token = null where id = p_rifa;
+end;
+$$;
+
+create or replace function public.link_convite(p_rifa uuid) returns text
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.exigir_dono(p_rifa);
+  return (select convite_token from public.rifas where id = p_rifa);
 end;
 $$;
 
@@ -661,6 +676,7 @@ begin
   if v_uid is null then raise exception 'Faça login para continuar.'; end if;
   select id into v_rifa from public.rifas where convite_token = nullif(btrim(p_token), '');
   if v_rifa is null then raise exception 'Link de convite inválido ou desativado.'; end if;
+  -- Rifa encerrada continua aceitando pedidos (decisão: organizador pode entrar depois).
   if exists (select 1 from public.rifa_membros where rifa_id = v_rifa and user_id = v_uid) then
     return 'ja_membro';
   end if;
@@ -714,13 +730,13 @@ $$;
 
 revoke all on function
   public.pode_aprovar(uuid), public.exigir_aprovador(uuid), public.membros_rifa(uuid),
-  public.gerar_link_convite(uuid), public.desativar_link_convite(uuid), public.info_convite(text),
+  public.gerar_link_convite(uuid), public.desativar_link_convite(uuid), public.link_convite(uuid), public.info_convite(text),
   public.pedir_entrada(text), public.pedidos_rifa(uuid), public.aprovar_pedido(uuid, uuid),
   public.recusar_pedido(uuid, uuid), public.definir_pode_aprovar(uuid, uuid, boolean)
   from public, anon, authenticated;
 grant execute on function
   public.pode_aprovar(uuid), public.membros_rifa(uuid),
-  public.gerar_link_convite(uuid), public.desativar_link_convite(uuid), public.info_convite(text),
+  public.gerar_link_convite(uuid), public.desativar_link_convite(uuid), public.link_convite(uuid), public.info_convite(text),
   public.pedir_entrada(text), public.pedidos_rifa(uuid), public.aprovar_pedido(uuid, uuid),
   public.recusar_pedido(uuid, uuid), public.definir_pode_aprovar(uuid, uuid, boolean)
   to authenticated;
@@ -734,7 +750,10 @@ revoke all on public.rifas, public.rifa_membros, public.rifa_convites, public.pr
   public.premios_ranking, public.vendedores, public.vendas, public.sorteios, public.rifas_excluidas,
   public.superadmins, public.rifa_pedidos
   from anon, authenticated, public;
-grant select on public.rifas, public.rifa_membros, public.rifa_convites, public.vendas, public.sorteios
+grant select on public.rifa_membros, public.rifa_convites, public.vendas, public.sorteios
+  to authenticated;
+-- rifas por coluna: convite_token fica de fora (só o dono lê, via link_convite).
+grant select (id, codigo, nome, total_numeros, criada_por, criada_em, encerrada_em) on public.rifas
   to authenticated;
 grant select, insert, update, delete on public.premios, public.premios_ranking, public.vendedores
   to authenticated;

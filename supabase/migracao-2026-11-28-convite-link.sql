@@ -15,6 +15,61 @@ create table if not exists public.rifa_pedidos (
 alter table public.rifa_pedidos enable row level security; -- sem policy: só funções
 revoke all on public.rifa_pedidos from public, anon, authenticated;
 
+-- rifas por coluna: convite_token fica de fora (só o dono lê, via link_convite).
+revoke select on public.rifas from authenticated;
+grant select (id, codigo, nome, total_numeros, criada_por, criada_em, encerrada_em) on public.rifas
+  to authenticated;
+
+-- convidar_colaborador e aceitar_convites passam a apagar o pedido de quem entra.
+create or replace function public.convidar_colaborador(p_rifa uuid, p_email text) returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  v_email text := lower(btrim(p_email));
+  v_user uuid;
+begin
+  perform public.exigir_dono(p_rifa);
+  if v_email is null or v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then
+    raise exception 'Informe um e-mail válido.';
+  end if;
+
+  select id into v_user from auth.users where lower(email) = v_email limit 1;
+  if v_user is not null then
+    insert into public.rifa_membros (rifa_id, user_id, papel)
+      values (p_rifa, v_user, 'colaborador') on conflict (rifa_id, user_id) do nothing;
+    delete from public.rifa_pedidos where rifa_id = p_rifa and user_id = v_user;
+    return 'adicionado';
+  end if;
+
+  insert into public.rifa_convites (rifa_id, email, criado_por)
+    values (p_rifa, v_email, auth.uid()) on conflict (rifa_id, lower(email)) do nothing;
+  return 'convidado';
+end;
+$$;
+
+create or replace function public.aceitar_convites() returns int
+language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_email text;
+  v_n int;
+begin
+  if v_uid is null then raise exception 'Faça login para continuar.'; end if;
+  select lower(email) into v_email from auth.users where id = v_uid;
+  if v_email is null then return 0; end if;
+
+  insert into public.rifa_membros (rifa_id, user_id, papel)
+    select distinct c.rifa_id, v_uid, 'colaborador'
+      from public.rifa_convites c where lower(c.email) = v_email
+    on conflict (rifa_id, user_id) do nothing;
+  get diagnostics v_n = row_count;
+  delete from public.rifa_pedidos p
+   where p.user_id = v_uid
+     and exists (select 1 from public.rifa_convites c where c.rifa_id = p.rifa_id and lower(c.email) = v_email);
+  delete from public.rifa_convites where lower(email) = v_email;
+  return v_n;
+end;
+$$;
+
 -- membros_rifa muda o tipo de retorno: precisa recriar.
 drop function if exists public.membros_rifa(uuid);
 
@@ -56,6 +111,8 @@ declare
   v_token text := replace(gen_random_uuid()::text, '-', '');
 begin
   perform public.exigir_dono(p_rifa);
+  -- trocar o link descarta os pedidos feitos pelo link antigo
+  delete from public.rifa_pedidos where rifa_id = p_rifa;
   update public.rifas set convite_token = v_token where id = p_rifa;
   return v_token;
 end;
@@ -65,7 +122,16 @@ create or replace function public.desativar_link_convite(p_rifa uuid) returns vo
 language plpgsql security definer set search_path = public as $$
 begin
   perform public.exigir_dono(p_rifa);
+  delete from public.rifa_pedidos where rifa_id = p_rifa;
   update public.rifas set convite_token = null where id = p_rifa;
+end;
+$$;
+
+create or replace function public.link_convite(p_rifa uuid) returns text
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.exigir_dono(p_rifa);
+  return (select convite_token from public.rifas where id = p_rifa);
 end;
 $$;
 
@@ -85,6 +151,7 @@ begin
   if v_uid is null then raise exception 'Faça login para continuar.'; end if;
   select id into v_rifa from public.rifas where convite_token = nullif(btrim(p_token), '');
   if v_rifa is null then raise exception 'Link de convite inválido ou desativado.'; end if;
+  -- Rifa encerrada continua aceitando pedidos (decisão: organizador pode entrar depois).
   if exists (select 1 from public.rifa_membros where rifa_id = v_rifa and user_id = v_uid) then
     return 'ja_membro';
   end if;
@@ -138,13 +205,13 @@ $$;
 
 revoke all on function
   public.pode_aprovar(uuid), public.exigir_aprovador(uuid), public.membros_rifa(uuid),
-  public.gerar_link_convite(uuid), public.desativar_link_convite(uuid), public.info_convite(text),
+  public.gerar_link_convite(uuid), public.desativar_link_convite(uuid), public.link_convite(uuid), public.info_convite(text),
   public.pedir_entrada(text), public.pedidos_rifa(uuid), public.aprovar_pedido(uuid, uuid),
   public.recusar_pedido(uuid, uuid), public.definir_pode_aprovar(uuid, uuid, boolean)
   from public, anon, authenticated;
 grant execute on function
   public.pode_aprovar(uuid), public.membros_rifa(uuid),
-  public.gerar_link_convite(uuid), public.desativar_link_convite(uuid), public.info_convite(text),
+  public.gerar_link_convite(uuid), public.desativar_link_convite(uuid), public.link_convite(uuid), public.info_convite(text),
   public.pedir_entrada(text), public.pedidos_rifa(uuid), public.aprovar_pedido(uuid, uuid),
   public.recusar_pedido(uuid, uuid), public.definir_pode_aprovar(uuid, uuid, boolean)
   to authenticated;

@@ -46,7 +46,7 @@ export default function Convite({ token }: { token: string }) {
             ) : sessao ? (
               <div><button className="primario" disabled={enviando} onClick={pedir}>Pedir para entrar</button></div>
             ) : (
-              <a href={`#/entrar?voltar=#/convite/${token}`}>Entre ou crie sua conta para pedir entrada</a>
+              <a href={`#/entrar?voltar=${encodeURIComponent('#/convite/' + token)}`}>Entre ou crie sua conta para pedir entrada</a>
             )}
             {erro && <p role="alert" className="aviso">{erro}</p>}
           </>

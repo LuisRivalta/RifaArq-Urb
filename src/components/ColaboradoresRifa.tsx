@@ -11,6 +11,9 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
   const [pedidos, setPedidos] = useState<Pedido[]>([])
   const [token, setToken] = useState<string | null>(null)
   const [copiado, setCopiado] = useState(false)
+  // Cada seção carrega e falha sozinha (ex.: migração ainda não rodada).
+  const [falhaPedidos, setFalhaPedidos] = useState(false)
+  const [falhaLink, setFalhaLink] = useState(false)
   const [email, setEmail] = useState('')
   const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null)
 
@@ -20,14 +23,16 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
       dono ? supabase.rpc('membros_rifa', { p_rifa: rifaId }) : vazio,
       dono ? supabase.from('rifa_convites').select('email').eq('rifa_id', rifaId) : vazio,
       supabase.rpc('pedidos_rifa', { p_rifa: rifaId }),
-      dono ? supabase.from('rifas').select('convite_token').eq('id', rifaId) : vazio,
+      dono ? supabase.rpc('link_convite', { p_rifa: rifaId }) : vazio,
     ])
-    const falha = m.error ?? c.error ?? p.error ?? r.error
+    setFalhaPedidos(!!p.error)
+    setPedidos(p.error ? [] : ((p.data as Pedido[] | null) ?? []))
+    setFalhaLink(!!r.error)
+    setToken(r.error ? null : ((r.data as string | null) ?? null))
+    const falha = m.error ?? c.error
     if (falha) return setMsg({ ok: false, texto: 'Não foi possível carregar: ' + falha.message })
     setMembros((m.data as Membro[] | null) ?? [])
     setConvites(((c.data as { email: string }[] | null) ?? []).map((x) => x.email))
-    setPedidos((p.data as Pedido[] | null) ?? [])
-    setToken(((r.data as { convite_token?: string | null }[] | null) ?? [])[0]?.convite_token ?? null)
   }, [rifaId, dono])
 
   useEffect(() => {
@@ -88,7 +93,11 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
   const pedidosBloco = (
     <div className="bloco">
       <h3>Pedidos pendentes</h3>
-      {pedidos.length === 0 && <p className="vazio-texto">Nenhum pedido pendente</p>}
+      {falhaPedidos ? (
+        <p role="alert" className="aviso">Não foi possível carregar os pedidos.</p>
+      ) : (
+        pedidos.length === 0 && <p className="vazio-texto">Nenhum pedido pendente</p>
+      )}
       <ul className="lista" aria-label="Pedidos pendentes">
         {pedidos.map((p) => (
           <li key={p.user_id} className="topo">
@@ -126,7 +135,9 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
       <div className="bloco">
         <h3>Link de convite</h3>
         <p className="vazio-texto">Quem abrir o link pede para entrar; você (ou quem pode aprovar) aceita em Pedidos pendentes.</p>
-        {token ? (
+        {falhaLink ? (
+          <p role="alert" className="aviso">Link de convite indisponível no momento.</p>
+        ) : token ? (
           <>
             <p><a href={`#/convite/${token}`}>{linkConvite}</a></p>
             <div className="topo-acoes">
@@ -175,6 +186,7 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
                   role="switch"
                   className="chave"
                   aria-checked={!!m.pode_aprovar}
+                  aria-label={`Pode aprovar novos membros: ${m.email}`}
                   onClick={() =>
                     rodar(
                       'definir_pode_aprovar',

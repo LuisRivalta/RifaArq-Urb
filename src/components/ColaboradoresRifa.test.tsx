@@ -6,9 +6,7 @@ const m = vi.hoisted(() => ({ rpc: vi.fn(), convites: [] as unknown[], token: nu
 vi.mock('../lib/supabase', () => ({
   supabase: {
     rpc: m.rpc,
-    from: (t: string) => ({
-      select: () => ({ eq: () => Promise.resolve({ data: t === 'rifas' ? [{ convite_token: m.token }] : m.convites, error: null }) }),
-    }),
+    from: () => ({ select: () => ({ eq: () => Promise.resolve({ data: m.convites, error: null }) }) }),
   },
 }))
 
@@ -25,7 +23,10 @@ beforeEach(() => {
   m.pedidos = []
   m.rpc.mockReset()
   m.rpc.mockImplementation((fn: string) =>
-    Promise.resolve({ data: fn === 'membros_rifa' ? MEMBROS : fn === 'pedidos_rifa' ? m.pedidos : null, error: null }),
+    Promise.resolve({
+      data: fn === 'membros_rifa' ? MEMBROS : fn === 'pedidos_rifa' ? m.pedidos : fn === 'link_convite' ? m.token : null,
+      error: null,
+    }),
   )
   vi.restoreAllMocks()
 })
@@ -117,7 +118,7 @@ describe('ColaboradoresRifa', () => {
 
   it('chave "Pode aprovar" chama definir_pode_aprovar', async () => {
     render(<ColaboradoresRifa rifaId="r1" />)
-    const chave = await screen.findByRole('switch', { name: 'Pode aprovar novos membros' })
+    const chave = await screen.findByRole('switch', { name: 'Pode aprovar novos membros: luis@x.com' })
     expect(screen.getAllByRole('switch')).toHaveLength(1)
     expect(chave).toHaveAttribute('aria-checked', 'false')
     await userEvent.click(chave)
@@ -132,5 +133,26 @@ describe('ColaboradoresRifa', () => {
     expect(screen.queryByRole('list', { name: 'Membros' })).not.toBeInTheDocument()
     expect(screen.queryByRole('switch')).not.toBeInTheDocument()
     expect(m.rpc).not.toHaveBeenCalledWith('membros_rifa', expect.anything())
+  })
+
+  it('falha em pedidos ou no link não derruba membros e convites', async () => {
+    m.rpc.mockImplementation((fn: string) =>
+      Promise.resolve(
+        fn === 'membros_rifa'
+          ? { data: MEMBROS, error: null }
+          : fn === 'pedidos_rifa'
+            ? { data: null, error: { code: 'PGRST202', message: 'função inexistente' } }
+            : fn === 'link_convite'
+              ? { data: null, error: { code: '42703', message: 'coluna inexistente' } }
+              : { data: null, error: null },
+      ),
+    )
+    render(<ColaboradoresRifa rifaId="r1" />)
+    expect(await screen.findByText('dona@x.com · dono')).toBeInTheDocument()
+    expect(screen.getByText('novo@x.com')).toBeInTheDocument()
+    expect(screen.getByText('Não foi possível carregar os pedidos.')).toBeInTheDocument()
+    expect(screen.getByText('Link de convite indisponível no momento.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Gerar link' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Remover' })).toBeInTheDocument()
   })
 })

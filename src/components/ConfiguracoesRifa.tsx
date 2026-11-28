@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useId, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 
 type Item = { id?: number; descricao: string; sorteado: boolean }
@@ -14,6 +14,7 @@ export function ConfiguracoesRifa({ rifaId, codigo, nome, total, onMudou }: Prop
   const [msgPremios, setMsgPremios] = useState<{ ok: boolean; texto: string } | null>(null)
 
   const [semRanking, setSemRanking] = useState(true)
+  const grupoPremiacao = useId()
   const [ranking, setRanking] = useState<string[]>([])
   const [msgRanking, setMsgRanking] = useState<{ ok: boolean; texto: string } | null>(null)
 
@@ -159,11 +160,11 @@ export function ConfiguracoesRifa({ rifaId, codigo, nome, total, onMudou }: Prop
         <h3 id="premiacao-titulo">Premiação do ranking</h3>
         <div className="seg" role="radiogroup" aria-labelledby="premiacao-titulo">
           <label>
-            <input type="radio" name="premiacao" checked={semRanking} onChange={() => setSemRanking(true)} />
+            <input type="radio" name={grupoPremiacao} checked={semRanking} onChange={() => setSemRanking(true)} />
             Sem premiação
           </label>
           <label>
-            <input type="radio" name="premiacao" checked={!semRanking} onChange={() => setSemRanking(false)} />
+            <input type="radio" name={grupoPremiacao} checked={!semRanking} onChange={() => setSemRanking(false)} />
             Com premiação
           </label>
         </div>

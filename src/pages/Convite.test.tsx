@@ -27,7 +27,7 @@ describe('Convite', () => {
   it('sem login mostra a rifa e manda para entrar com volta', async () => {
     render(<Convite token="abc" />)
     expect(await screen.findByText('Rifa de Natal')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Entre ou crie sua conta/ })).toHaveAttribute('href', '#/entrar?voltar=#/convite/abc')
+    expect(screen.getByRole('link', { name: /Entre ou crie sua conta/ })).toHaveAttribute('href', '#/entrar?voltar=%23%2Fconvite%2Fabc')
     expect(m.rpc).toHaveBeenCalledWith('info_convite', { p_token: 'abc' })
   })
 
