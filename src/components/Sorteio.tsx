@@ -81,7 +81,7 @@ export function Sorteio() {
       <section className="sorteio">
         {erro && <p role="alert" className="aviso">{erro}</p>}
         <p className="sorteado">
-          Número sorteado: <span className="circulo">{resultado.vendas.numero}</span>
+          Número sorteado: <span className="circulo"><span>{resultado.vendas.numero}</span></span>
         </p>
         <p>Comprador: {resultado.vendas.comprador}</p>
         <p>Vendedor: {resultado.vendas.vendedores?.nome}</p>
