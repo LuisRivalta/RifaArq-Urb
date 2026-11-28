@@ -58,7 +58,7 @@ describe('Comissao', () => {
   it('links do cabeçalho', async () => {
     render(<Comissao codigo="natal-abc" />)
     expect(await screen.findByRole('link', { name: 'Ver página pública' })).toHaveAttribute('href', '#/r/natal-abc')
-    expect(screen.getByRole('link', { name: '← Minhas rifas' })).toHaveAttribute('href', '#/painel')
+    expect(screen.getByRole('link', { name: 'Minhas rifas' })).toHaveAttribute('href', '#/painel')
   })
 
   it('dono vê abas Configurações e Colaboradores', async () => {

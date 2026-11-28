@@ -71,8 +71,8 @@ export default function Painel() {
           <p className="sub">Lote da Sorte</p>
         </div>
         <div className="topo-acoes">
-          <button className="secundario" onClick={() => setNova(true)}>Nova rifa</button>
-          <button className="secundario" onClick={() => supabase.auth.signOut()}>Sair</button>
+          <button className="primario" onClick={() => setNova(true)}>Nova rifa</button>
+          <button className="sair" onClick={() => supabase.auth.signOut()}>Sair</button>
         </div>
       </header>
       {nova && <NovaRifa onCancelar={() => setNova(false)} />}

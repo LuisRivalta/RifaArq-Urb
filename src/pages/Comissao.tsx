@@ -132,12 +132,21 @@ export default function Comissao({ codigo = '' }: { codigo?: string }) {
           <h1 className="nome">{rifa.nome}</h1>
           <p className="sub">Administração · {rifa.papel === 'superadmin' ? <span className="selo">Superadmin</span> : rifa.papel === 'dono' ? 'dono' : 'colaborador'}</p>
         </div>
-        <div className="topo-acoes">
-          <a href="#/painel" className="link-publica">← Minhas rifas</a>
-          <a href={`#/r/${rifa.codigo}`} className="link-publica">Ver página pública</a>
-          <button className="secundario" onClick={() => supabase.auth.signOut()}>Sair</button>
-        </div>
+        <button className="sair" onClick={() => supabase.auth.signOut()}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>
+          Sair
+        </button>
       </header>
+      <div className="topo-links">
+        <a href="#/painel" className="botao-link">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
+          Minhas rifas
+        </a>
+        <a href={`#/r/${rifa.codigo}`} className="botao-link realcado">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
+          Ver página pública
+        </a>
+      </div>
       {erroRifa && <p role="alert" className="aviso">{erroRifa}</p>}
       <div className={`abas-wrap${borda.esq ? ' esq' : ''}${borda.dir ? ' dir' : ''}`}>
         {borda.esq && <button type="button" className="seta esq" tabIndex={-1} aria-hidden="true" onClick={() => rolar(-1)}>‹</button>}

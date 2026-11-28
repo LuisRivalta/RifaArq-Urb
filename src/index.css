@@ -420,6 +420,22 @@ main > .acesso-comissao { display: flex; width: fit-content; margin: 4px auto 0;
 .topo-acoes { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 12px; }
 .link-publica { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; font-size: 0.8rem; color: var(--suave); text-decoration: none; }
 .link-publica:hover, .link-publica:focus-visible { text-decoration: underline; }
+/* Cabecalho da administracao: Sair discreto no canto, navegacao como botoes contornados */
+button.sair {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 0 4px; border: 0; background: none;
+  color: var(--suave); font: 500 0.8rem var(--fonte); letter-spacing: 0; text-transform: none; flex: none;
+}
+.topo:has(> .sair) { flex-wrap: nowrap; align-items: flex-start; }
+button.sair:hover { color: var(--texto); text-decoration: underline; }
+.topo-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
+.botao-link {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px;
+  border: 1px solid var(--borda); border-radius: 10px; color: var(--suave); font-size: 0.8rem; font-weight: 600; text-decoration: none;
+}
+.botao-link:hover { color: var(--texto); border-color: var(--suave); }
+.botao-link.realcado { color: var(--realce); }
+.botao-link:focus-visible { outline: 2px solid var(--realce); outline-offset: 2px; }
+.topo .nome { min-width: 0; overflow-wrap: anywhere; }
 
 /* Painel: cards compactos */
 .rifa-grade { display: grid; grid-template-columns: 1fr; gap: 12px; }
