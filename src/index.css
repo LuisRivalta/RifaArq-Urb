@@ -439,3 +439,20 @@ button.chave { min-height: 44px; letter-spacing: 0; text-transform: none; font-w
 .chave[aria-checked='true'] .chave-trilho::after { transform: translateX(18px); }
 .chave:focus-visible { outline: 2px solid var(--realce); outline-offset: 2px; border-radius: 6px; }
 @media (prefers-reduced-motion: reduce) { .chave-trilho, .chave-trilho::after { transition: none; } }
+
+/* Convite por link */
+.email-linha { flex: 1 1 12ch; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.convite-botao, button.convite-copiar { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; letter-spacing: 0; text-transform: none; font-size: 0.95rem; }
+button.convite-botao { padding: 10px 22px; }
+.giro { width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, 0.4); border-top-color: #fff; border-radius: 50%; animation: giro 0.7s linear infinite; }
+@keyframes giro { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .giro { animation: none; border-top-color: rgba(255, 255, 255, 0.4); border-right-color: #fff; } }
+.modal.modal-convite { height: auto; max-height: 90dvh; width: min(480px, 100vw - 32px); }
+.convite-miolo { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px 18px; min-width: 0; overflow-y: auto; }
+.convite-miolo > p { margin: 0; }
+.convite-campo { width: 100%; min-width: 0; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9rem; letter-spacing: 0; }
+.convite-rodape { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; margin-top: 4px; }
+button.texto { border: 0; background: transparent; color: var(--suave); text-decoration: underline; min-height: 44px; padding: 0 8px; letter-spacing: 0; text-transform: none; font-size: 0.85rem; font-weight: 600; }
+@media (max-width: 600px) {
+  .modal.modal-convite { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: 16px 16px 0 0; border-width: 1px 0 0; }
+}

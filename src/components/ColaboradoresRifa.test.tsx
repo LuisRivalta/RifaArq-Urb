@@ -90,19 +90,37 @@ describe('ColaboradoresRifa', () => {
     expect(await screen.findByText('Convite cancelado.')).toBeInTheDocument()
   })
 
-  it('link de convite: gerar, copiar e desativar', async () => {
+  it('convidar por link: gerando 0,5 s, modal, copiar, trocar e desativar', async () => {
     const escrever = vi.fn(() => Promise.resolve())
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: escrever }, configurable: true })
     render(<ColaboradoresRifa rifaId="r1" />)
-    m.rpc.mockImplementationOnce(() => Promise.resolve({ data: 'tok123', error: null }))
-    await userEvent.click(await screen.findByRole('button', { name: 'Gerar link' }))
+    await screen.findByText('dona@x.com · dono')
+    m.rpc.mockImplementation((fn: string) =>
+      Promise.resolve({ data: fn === 'gerar_link_convite' ? 'tok123' : null, error: null }),
+    )
+    const t0 = Date.now()
+    await userEvent.click(screen.getByRole('button', { name: 'Convidar por link' }))
+    expect(screen.getByRole('button', { name: /Gerando/ })).toBeDisabled()
+    expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 2, name: 'Link de convite' })).toBeInTheDocument()
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(480)
+    expect(m.rpc).toHaveBeenCalledWith('link_convite', { p_rifa: 'r1' })
     expect(m.rpc).toHaveBeenCalledWith('gerar_link_convite', { p_rifa: 'r1' })
-    expect(await screen.findByText(/#\/convite\/tok123$/)).toBeInTheDocument()
+    expect((screen.getByLabelText('Link') as HTMLInputElement).value).toMatch(/#\/convite\/tok123$/)
+
     await userEvent.click(screen.getByRole('button', { name: 'Copiar link' }))
     expect(escrever).toHaveBeenCalledWith(expect.stringMatching(/#\/convite\/tok123$/))
+    expect(await screen.findByRole('button', { name: 'Copiado!' })).toBeInTheDocument()
+
     vi.spyOn(window, 'confirm').mockReturnValue(true)
-    await userEvent.click(screen.getByRole('button', { name: 'Desativar' }))
+    m.rpc.mockClear()
+    await userEvent.click(screen.getByRole('button', { name: 'Trocar link' }))
+    expect(m.rpc).toHaveBeenCalledWith('gerar_link_convite', { p_rifa: 'r1' })
+    expect(await screen.findByText('Link anterior desativado.')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Desativar link' }))
     expect(m.rpc).toHaveBeenCalledWith('desativar_link_convite', { p_rifa: 'r1' })
+    expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument()
   })
 
   it('pedidos pendentes: aprovar e recusar', async () => {
@@ -152,7 +170,7 @@ describe('ColaboradoresRifa', () => {
     expect(screen.getByText('novo@x.com')).toBeInTheDocument()
     expect(screen.getByText('Não foi possível carregar os pedidos.')).toBeInTheDocument()
     expect(screen.getByText('Link de convite indisponível no momento.')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Gerar link' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Convidar por link' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Remover' })).toBeInTheDocument()
   })
 })
