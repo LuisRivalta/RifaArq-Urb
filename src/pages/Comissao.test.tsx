@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const m = vi.hoisted(() => ({
   sessao: { user: {} } as unknown,
   rifas: [] as unknown[],
+  erroRifas: false,
 }))
 vi.mock('../lib/supabase', () => {
   const lista = Promise.resolve({ data: [], error: null })
@@ -15,7 +16,8 @@ vi.mock('../lib/supabase', () => {
         onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
         signOut: vi.fn(),
       },
-      rpc: () => Promise.resolve({ data: m.rifas, error: null }),
+      rpc: (fn: string) =>
+        Promise.resolve(fn === 'minhas_rifas' && m.erroRifas ? { data: null, error: { message: 'x' } } : { data: m.rifas, error: null }),
       from: (t: string) => ({
         select: () => ({
           eq: () =>
@@ -37,6 +39,7 @@ const rifa = (papel: string) => ({ id: 'r1', codigo: 'natal-abc', nome: 'Rifa de
 beforeEach(() => {
   m.sessao = { user: {} }
   m.rifas = [rifa('colaborador')]
+  m.erroRifas = false
   window.location.hash = ''
 })
 
@@ -65,6 +68,16 @@ describe('Comissao', () => {
     expect(screen.getByRole('heading', { name: 'Dados da rifa' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('tab', { name: 'Colaboradores' }))
     expect(screen.getByRole('heading', { name: 'Adicionar colaborador' })).toBeInTheDocument()
+  })
+
+  it('erro ao recarregar mantém a rifa e mostra aviso', async () => {
+    m.rifas = [rifa('dono')]
+    render(<Comissao codigo="natal-abc" />)
+    await userEvent.click(await screen.findByRole('tab', { name: 'Configurações' }))
+    m.erroRifas = true
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar dados' }))
+    expect(await screen.findByText('Não foi possível carregar a rifa.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Rifa de Natal' })).toBeInTheDocument()
   })
 
   it('quem não é membro vê aviso e link para o painel', async () => {

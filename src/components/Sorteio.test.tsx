@@ -54,6 +54,15 @@ describe('Sorteio', () => {
     expect(m.eqs.every((v) => v === 'r1')).toBe(true)
   })
 
+  it('todos os vendidos já ganharam: botão desabilitado e aviso', async () => {
+    m.premios = PREMIOS
+    m.vendas = [{ numero: 24 }]
+    m.sorteios = [ganhou(1, 24)]
+    render(<Sorteio rifaId="r1" dono />)
+    expect(await screen.findByText('Não há mais números para sortear')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sortear próximo prêmio' })).toBeDisabled()
+  })
+
   it('sem vendas: botão desabilitado e aviso', async () => {
     m.premios = PREMIOS
     render(<Sorteio rifaId="r1" dono />)

@@ -71,7 +71,7 @@ export default function Comissao({ codigo = '' }: { codigo?: string }) {
   }
 
   if (!sessao) return null
-  if (erroRifa)
+  if (erroRifa && !rifa)
     return (
       <main className="pagina">
         <p role="alert" className="aviso">{erroRifa}</p>
@@ -99,6 +99,7 @@ export default function Comissao({ codigo = '' }: { codigo?: string }) {
           <button className="secundario" onClick={() => supabase.auth.signOut()}>Sair</button>
         </div>
       </header>
+      {erroRifa && <p role="alert" className="aviso">{erroRifa}</p>}
       <nav className="abas" role="tablist" aria-label="Seções" onKeyDown={teclaAba}>
         {abas.map((a) => (
           <button

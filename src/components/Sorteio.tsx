@@ -47,6 +47,8 @@ export function Sorteio({ rifaId, dono, onSorteou }: Props) {
   }, [carregar])
 
   const proximo = premios.find((p) => !ganhadores.has(p.id))
+  const jaSaiu = new Set([...ganhadores.values()].map((g) => g.numero))
+  const restantes = numeros.filter((n) => !jaSaiu.has(n))
 
   async function sortear() {
     if (travado.current || !proximo) return
@@ -74,7 +76,7 @@ export function Sorteio({ rifaId, dono, onSorteou }: Props) {
       return fim()
     }
     const r = data as Resultado
-    const animar = numeros.length > 0 && window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches
+    const animar = restantes.length > 0 && window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches
     if (!animar) {
       setUltimo(r)
       return fim()
@@ -86,7 +88,7 @@ export function Sorteio({ rifaId, dono, onSorteou }: Props) {
         setGirando(null)
         setUltimo(r)
         fim()
-      } else setGirando(numeros[Math.floor(Math.random() * numeros.length)])
+      } else setGirando(restantes[Math.floor(Math.random() * restantes.length)])
     }, 90)
   }
 
@@ -123,9 +125,10 @@ export function Sorteio({ rifaId, dono, onSorteou }: Props) {
         </div>
       )}
       {numeros.length === 0 && <p>Nenhum número vendido ainda</p>}
+      {numeros.length > 0 && proximo && restantes.length === 0 && <p>Não há mais números para sortear</p>}
       {erro && <p role="alert" className="aviso">{erro}</p>}
       {proximo && (
-        <button className="primario" onClick={sortear} disabled={numeros.length === 0 || girando !== null || enviando}>
+        <button className="primario" onClick={sortear} disabled={restantes.length === 0 || girando !== null || enviando}>
           Sortear próximo prêmio
         </button>
       )}
