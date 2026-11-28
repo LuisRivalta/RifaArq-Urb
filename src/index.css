@@ -224,7 +224,8 @@ html, body { overflow-x: clip; }
 .pagina.larga { max-width: 1200px; }
 .pagina > * { min-width: 0; }
 /* Abas sublinhadas */
-.abas { display: flex; flex-wrap: nowrap; gap: 28px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--borda); }
+.abas { display: flex; flex-wrap: wrap; gap: 0 22px; border-bottom: 1px solid var(--borda); }
+@media (min-width: 700px) { .abas { column-gap: 28px; } }
 .abas button {
   flex: none; min-height: 44px; padding: 12px 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0;
   background: none; color: var(--suave); font-weight: 500; font-size: 0.85rem; letter-spacing: 0.04em; text-transform: none; margin-bottom: -1px;
