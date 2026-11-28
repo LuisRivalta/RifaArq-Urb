@@ -8,7 +8,7 @@ create table public.vendedores (
 
 create table public.vendas (
   id bigint generated always as identity primary key,
-  numero int not null unique check (numero between 1 and 270),
+  numero int not null unique check (numero between 1 and 320),
   vendedor_id bigint not null references public.vendedores on delete restrict,
   comprador text not null check (btrim(comprador) <> ''),
   pagamento text not null check (pagamento in ('pix', 'dinheiro')),

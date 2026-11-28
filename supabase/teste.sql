@@ -23,10 +23,10 @@ begin
   select count(*) into base_rk from ranking;
   insert into vendedores (nome) values ('Teste') returning id into vend;
 
-  -- 271 e 0 recusados
+  -- 321 e 0 recusados
   ok := false;
-  begin perform registrar_venda('{271}', vend, 'X', 'dinheiro', null); ok := true; exception when others then null; end;
-  assert not ok, 'numero 271 deveria ser recusado';
+  begin perform registrar_venda('{321}', vend, 'X', 'dinheiro', null); ok := true; exception when others then null; end;
+  assert not ok, 'numero 321 deveria ser recusado';
   ok := false;
   begin perform registrar_venda('{0}', vend, 'X', 'dinheiro', null); ok := true; exception when others then null; end;
   assert not ok, 'numero 0 deveria ser recusado';
@@ -50,10 +50,10 @@ begin
   begin perform registrar_venda('{3,3}', vend, 'X', 'dinheiro', null); ok := true; exception when others then null; end;
   assert not ok, 'numero repetido deveria ser recusado';
 
-  -- lote valido grava 3 linhas
-  perform registrar_venda('{2,5,24}', vend, 'Ana', 'dinheiro', null);
+  -- lote valido grava 4 linhas (300 aceito)
+  perform registrar_venda('{2,5,24,300}', vend, 'Ana', 'dinheiro', null);
   select count(*) into n from vendas;
-  assert n = base + 3, 'esperava +3 vendas, tem ' || (n - base);
+  assert n = base + 4, 'esperava +4 vendas, tem ' || (n - base);
 
   -- lote com numero ja vendido: falha, mensagem cita 5, o 7 nao fica
   msg := null;
@@ -82,7 +82,7 @@ begin
   select count(*) into n from ranking;
   assert n = base_rk + 1, 'anon deveria ler ranking (+1 vendedor)';
   select count(*) into n from numeros_vendidos;
-  assert n = base_nv + 3, 'anon deveria ver +3 numeros vendidos';
+  assert n = base_nv + 4, 'anon deveria ver +4 numeros vendidos';
   ok := false;
   begin delete from numeros_vendidos; ok := true; exception when others then null; end;
   assert not ok, 'anon nao deveria apagar via numeros_vendidos';

@@ -43,6 +43,8 @@ Depois disso, compartilhe o link com o grupo.
 
 **Banco criado antes de 27/11/2026? Rode a migração uma vez:** no **SQL Editor**, cole o conteúdo de `supabase/migracao-2026-11-27-comprovantes.sql` e clique em **Run**. Pode rodar de novo sem problema. Quem criou o banco depois disso já está com tudo pelo `schema.sql`.
 
+**Banco criado antes de 28/11/2026 (rifa de 270 números)? Rode a migração dos 320 números uma vez:** no **SQL Editor**, cole o conteúdo de `supabase/migracao-2026-11-28-320-numeros.sql` e clique em **Run**. Pode rodar de novo sem problema. Sem ela, o banco recusa os números de 271 a 320.
+
 ## Rodar no computador (só para quem for mexer no código)
 1. Copie `.env.example` para `.env` e preencha as duas variáveis (as mesmas do passo 4).
 2. `npm install` e depois `npm run dev`.

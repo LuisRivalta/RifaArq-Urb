@@ -125,8 +125,8 @@ acontecem fora do app (WhatsApp, Pix, dinheiro); o app só controla.
 
 ## Rifa e prêmio (respondido pelo usuário)
 
-- **270 números**, de **1 a 270** (o início em 1 é decisão do Claude; o usuário disse
-  "270 rifas"). `CHECK (numero BETWEEN 1 AND 270)`; exibidos sem zero à esquerda.
+- **320 números**, de **1 a 320** (o início em 1 é decisão do Claude; o usuário disse
+  "270 rifas"; em 28/11/2026 passou para 320 números). `CHECK (numero BETWEEN 1 AND 320)`; exibidos sem zero à esquerda.
 - **Um prêmio só.** Um único sorteio: `sorteios` aceita no máximo uma linha (índice único
   constante). Depois do sorteio o botão trava, e a venda sorteada não pode ser desfeita
   (FK sem cascade; o app avisa).
