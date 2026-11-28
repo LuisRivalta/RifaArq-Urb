@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { RegistroVenda } from '../components/RegistroVenda'
@@ -71,6 +71,34 @@ export default function Comissao({ codigo = '' }: { codigo?: string }) {
   }, [rifaId, dono, meuId])
   const abas: readonly Aba[] = dono ? [...ABAS, ...ABAS_DONO] : aprovador ? [...ABAS, 'Colaboradores'] : ABAS
 
+  // Abas em uma linha rolavel: setas e esmaecimento so nas bordas com abas escondidas.
+  const trilho = useRef<HTMLElement>(null)
+  const [borda, setBorda] = useState({ esq: false, dir: false })
+  const medir = useCallback(() => {
+    const el = trilho.current
+    if (!el) return
+    const esq = el.scrollLeft > 1
+    const dir = el.scrollLeft + el.clientWidth < el.scrollWidth - 1
+    setBorda((b) => (b.esq === esq && b.dir === dir ? b : { esq, dir }))
+  }, [])
+  useEffect(() => {
+    const el = trilho.current
+    if (!el) return
+    medir()
+    el.addEventListener('scroll', medir, { passive: true })
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', medir)
+      return () => { el.removeEventListener('scroll', medir); window.removeEventListener('resize', medir) }
+    }
+    const ro = new ResizeObserver(medir)
+    ro.observe(el)
+    return () => { el.removeEventListener('scroll', medir); ro.disconnect() }
+  }, [medir, rifaId, abas.length])
+  useEffect(() => {
+    document.getElementById(`aba-${aba}`)?.scrollIntoView?.({ inline: 'center', block: 'nearest' })
+  }, [aba, rifaId])
+  const rolar = (sentido: 1 | -1) => trilho.current?.scrollBy({ left: sentido * trilho.current.clientWidth * 0.7 })
+
   function teclaAba(e: KeyboardEvent) {
     const i = abas.indexOf(aba)
     const alvo = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: abas.length - 1 }[e.key]
@@ -111,21 +139,25 @@ export default function Comissao({ codigo = '' }: { codigo?: string }) {
         </div>
       </header>
       {erroRifa && <p role="alert" className="aviso">{erroRifa}</p>}
-      <nav className="abas" role="tablist" aria-label="Seções" onKeyDown={teclaAba}>
-        {abas.map((a) => (
-          <button
-            key={a}
-            id={`aba-${a}`}
-            role="tab"
-            aria-selected={a === aba}
-            aria-controls="painel"
-            tabIndex={a === aba ? 0 : -1}
-            onClick={() => setAba(a)}
-          >
-            {a}
-          </button>
-        ))}
-      </nav>
+      <div className={`abas-wrap${borda.esq ? ' esq' : ''}${borda.dir ? ' dir' : ''}`}>
+        {borda.esq && <button type="button" className="seta esq" tabIndex={-1} aria-hidden="true" onClick={() => rolar(-1)}>‹</button>}
+        <nav ref={trilho} className="abas" role="tablist" aria-label="Seções" onKeyDown={teclaAba}>
+          {abas.map((a) => (
+            <button
+              key={a}
+              id={`aba-${a}`}
+              role="tab"
+              aria-selected={a === aba}
+              aria-controls="painel"
+              tabIndex={a === aba ? 0 : -1}
+              onClick={() => setAba(a)}
+            >
+              {a}
+            </button>
+          ))}
+        </nav>
+        {borda.dir && <button type="button" className="seta dir" tabIndex={-1} aria-hidden="true" onClick={() => rolar(1)}>›</button>}
+      </div>
       <div id="painel" role="tabpanel" tabIndex={0} aria-labelledby={`aba-${aba}`}>
         {aba === 'Registrar' && (
           <RegistroVenda rifaId={rifa.id} total={rifa.total} encerrada={rifa.encerrada} vendedores={vendedores} onRegistrado={() => {}} />

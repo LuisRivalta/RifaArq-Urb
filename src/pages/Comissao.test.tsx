@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const m = vi.hoisted(() => ({
   sessao: { user: {} } as unknown,
@@ -100,5 +100,47 @@ describe('Comissao', () => {
     m.sessao = null
     render(<Comissao codigo="natal-abc" />)
     await waitFor(() => expect(window.location.hash).toBe('#/entrar?voltar=#/r/natal-abc/admin'))
+  })
+
+  describe('abas rolaveis', () => {
+    const scrollBy = vi.fn()
+    const scrollIntoView = vi.fn()
+    function medidas(scroll: number, cliente: number) {
+      Object.defineProperty(HTMLElement.prototype, 'scrollWidth', { configurable: true, get: () => scroll })
+      Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => cliente })
+    }
+    beforeEach(() => {
+      scrollBy.mockClear()
+      scrollIntoView.mockClear()
+      HTMLElement.prototype.scrollBy = scrollBy
+      HTMLElement.prototype.scrollIntoView = scrollIntoView
+    })
+    afterEach(() => {
+      Reflect.deleteProperty(HTMLElement.prototype, 'scrollWidth')
+      Reflect.deleteProperty(HTMLElement.prototype, 'clientWidth')
+    })
+
+    it('sem estouro não mostra setas', async () => {
+      medidas(300, 300)
+      const { container } = render(<Comissao codigo="natal-abc" />)
+      await screen.findByRole('tab', { name: 'Números' })
+      expect(container.querySelector('.seta')).toBeNull()
+    })
+
+    it('com estouro mostra a seta da direita e ela rola ~70%', async () => {
+      medidas(800, 300)
+      const { container } = render(<Comissao codigo="natal-abc" />)
+      await screen.findByRole('tab', { name: 'Números' })
+      expect(container.querySelector('.seta.esq')).toBeNull()
+      await waitFor(() => expect(container.querySelector('.seta.dir')).not.toBeNull())
+      await userEvent.click(container.querySelector('.seta.dir') as HTMLElement)
+      expect(scrollBy).toHaveBeenCalledWith({ left: 210 })
+    })
+
+    it('aba ativa é centralizada ao mudar', async () => {
+      render(<Comissao codigo="natal-abc" />)
+      await userEvent.click(await screen.findByRole('tab', { name: 'Números' }))
+      expect(scrollIntoView).toHaveBeenLastCalledWith({ inline: 'center', block: 'nearest' })
+    })
   })
 })

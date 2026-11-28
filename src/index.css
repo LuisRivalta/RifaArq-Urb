@@ -127,7 +127,6 @@ button {
 /* so a acao principal de envio usa o degrade preenchido */
 button.primario { background: var(--degrade-botao); color: #fff; border-color: transparent; }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
-.abas { display: flex; flex-wrap: wrap; gap: 8px; }
 .bloqueado { background: var(--bloqueio); color: var(--suave); padding: 10px; border-radius: 10px; opacity: 0.55; filter: grayscale(1); cursor: not-allowed; }
 input:disabled { opacity: 0.5; cursor: not-allowed; }
 .bloqueado label { color: inherit; }
@@ -224,8 +223,30 @@ html, body { overflow-x: clip; }
 .pagina.larga { max-width: 1200px; }
 .pagina > * { min-width: 0; }
 /* Abas sublinhadas */
-.abas { display: flex; flex-wrap: wrap; gap: 0 22px; border-bottom: 1px solid var(--borda); }
+.abas { display: flex; gap: 0 22px; border-bottom: 1px solid var(--borda); }
 @media (min-width: 700px) { .abas { column-gap: 28px; } }
+/* Administracao: uma linha rolavel, com esmaecimento e setas nas bordas escondidas */
+.abas-wrap { position: relative; border-bottom: 1px solid var(--borda); }
+.abas-wrap .abas {
+  overflow-x: auto; scroll-behavior: smooth; scroll-snap-type: x proximity; scrollbar-width: none;
+  border-bottom: 0; margin-bottom: -1px;
+}
+.abas-wrap .abas::-webkit-scrollbar { display: none; }
+.abas-wrap .abas button { scroll-snap-align: center; margin-bottom: 0; white-space: nowrap; }
+.abas-wrap.esq .abas { mask-image: linear-gradient(to right, transparent, #000 48px); }
+.abas-wrap.dir .abas { mask-image: linear-gradient(to left, transparent, #000 48px); }
+.abas-wrap.esq.dir .abas { mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent); }
+@media (prefers-reduced-motion: reduce) { .abas-wrap .abas { scroll-behavior: auto; } }
+.seta {
+  position: absolute; top: 0; z-index: 1; width: 44px; height: 44px; padding: 0; border: 0; background: none;
+  display: grid; place-items: center; font-size: 1.3rem; line-height: 1; letter-spacing: 0; color: var(--realce);
+}
+.seta::before {
+  content: ''; position: absolute; width: 36px; height: 36px; border-radius: 50%; z-index: -1;
+  background: var(--fundo-solido); border: 1px solid var(--borda);
+}
+.seta.esq { left: -6px; }
+.seta.dir { right: -6px; }
 .abas button {
   flex: none; min-height: 44px; padding: 12px 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0;
   background: none; color: var(--suave); font-weight: 500; font-size: 0.85rem; letter-spacing: 0.04em; text-transform: none; margin-bottom: -1px;
