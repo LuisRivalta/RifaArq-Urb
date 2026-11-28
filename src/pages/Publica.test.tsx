@@ -68,9 +68,26 @@ describe('Publica', () => {
     expect(screen.getByRole('link', { name: /Entrar/ })).toHaveAttribute('href', '#/entrar')
     expect(screen.queryByRole('button', { name: 'Ver ranking' })).not.toBeInTheDocument()
   })
-  it('antes da primeira carga mostra Carregando…', () => {
+  it('antes da primeira carga mostra Carregando… no título', () => {
     render(<Publica codigo="natal-abc" />)
-    expect(screen.getByText('Carregando…')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Carregando…' })).toBeInTheDocument()
+  })
+  it('devolve o título anterior ao sair', async () => {
+    document.title = 'Antes'
+    const { unmount } = render(<Publica codigo="natal-abc" />)
+    await vi.waitFor(() => expect(document.title).toBe('Rifa de Natal Arq & Urb'))
+    unmount()
+    expect(document.title).toBe('Antes')
+  })
+  it('sorteado sem vendedor não mostra "vendido por" vazio', async () => {
+    rpc.mockResolvedValueOnce({
+      data: { ...rifa, premios: [{ ordem: 1, descricao: 'Cesta', numero: 9, vendedor: null }] },
+      error: null,
+    })
+    render(<Publica codigo="natal-abc" />)
+    const secao = await screen.findByRole('region', { name: 'Prêmios' })
+    expect(secao).toHaveTextContent('Nº 9')
+    expect(secao).not.toHaveTextContent('vendido por')
   })
   it('polling sem mudança não regenera a imagem', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })

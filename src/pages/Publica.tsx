@@ -50,7 +50,12 @@ export default function Publica({ codigo }: { codigo: string }) {
   }, [codigo])
 
   useEffect(() => {
-    if (rifa) document.title = rifa.nome
+    if (!rifa?.nome) return
+    const anterior = document.title
+    document.title = rifa.nome
+    return () => {
+      document.title = anterior
+    }
   }, [rifa?.nome])
 
   useEffect(() => {
@@ -88,7 +93,7 @@ export default function Publica({ codigo }: { codigo: string }) {
     <main className="pagina">
       <header className="topo">
         <div>
-          <h1 className="nome">{rifa?.nome ?? 'Lote da Sorte'}</h1>
+          <h1 className="nome">{rifa?.nome ?? 'Carregando…'}</h1>
           <p className="sub">Lote da Sorte</p>
         </div>
         <div className="stat">
@@ -108,7 +113,7 @@ export default function Publica({ codigo }: { codigo: string }) {
               <li key={p.ordem}>
                 <b>{p.ordem}º</b> {p.descricao}
                 {p.numero != null && (
-                  <span className="premio">Nº {p.numero} · vendido por {p.vendedor}</span>
+                  <span className="premio">Nº {p.numero}{p.vendedor ? ` · vendido por ${p.vendedor}` : ''}</span>
                 )}
               </li>
             ))}

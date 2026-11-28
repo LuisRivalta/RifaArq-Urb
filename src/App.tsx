@@ -21,9 +21,9 @@ export default function App() {
     case 'redirecionar':
       return null
     case 'publica':
-      return <Publica codigo={rota.codigo} />
+      return <Publica key={rota.codigo} codigo={rota.codigo} />
     case 'admin':
-      return <Comissao codigo={rota.codigo} />
+      return <Comissao key={rota.codigo} codigo={rota.codigo} />
     case 'entrar':
       return <Entrar />
     default:
