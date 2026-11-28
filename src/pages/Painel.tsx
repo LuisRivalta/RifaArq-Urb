@@ -9,25 +9,26 @@ function linkPublico(codigo: string) {
   return `${window.location.origin}${window.location.pathname}#/r/${codigo}`
 }
 
-function CopiarLink({ codigo }: { codigo: string }) {
-  const [copiado, setCopiado] = useState(false)
-  const id = `link-${codigo}`
-  async function copiar() {
+function Compartilhar({ r, onCopiado }: { r: Rifa; onCopiado: (id: string) => void }) {
+  async function compartilhar() {
+    const url = linkPublico(r.codigo)
     try {
-      await navigator.clipboard.writeText(linkPublico(codigo))
-      setCopiado(true)
+      if (typeof navigator.share === 'function') await navigator.share({ title: r.nome, text: `Confira a rifa ${r.nome}`, url })
+      else {
+        await navigator.clipboard.writeText(url)
+        onCopiado(r.id)
+      }
     } catch {
-      // Sem permissão de área de transferência: seleciona o texto para cópia manual.
-      const el = document.getElementById(id) as HTMLInputElement | null
-      el?.focus()
-      el?.select()
+      // AbortError (usuário cancelou) ou sem permissão de cópia: silencioso.
     }
   }
   return (
-    <div className="topo-acoes">
-      <input id={id} readOnly value={linkPublico(codigo)} aria-label="Link público" />
-      <button type="button" className="secundario" onClick={copiar}>{copiado ? 'Copiado!' : 'Copiar link'}</button>
-    </div>
+    <button type="button" className="rifa-card-share" aria-label="Compartilhar link da rifa" onClick={compartilhar}>
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
+        <path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4" />
+      </svg>
+    </button>
   )
 }
 
@@ -36,6 +37,7 @@ export default function Painel() {
   const [rifas, setRifas] = useState<Rifa[] | null>(null)
   const [erro, setErro] = useState('')
   const [nova, setNova] = useState(false)
+  const [copiado, setCopiado] = useState('')
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSessao(data.session))
@@ -69,17 +71,24 @@ export default function Painel() {
       {nova && <NovaRifa onCancelar={() => setNova(false)} />}
       {erro && <p role="alert" className="aviso">{erro}</p>}
       {rifas?.length === 0 && !nova && <p className="sub">Você ainda não tem rifas. Crie a primeira em “Nova rifa”.</p>}
-      {rifas?.map((r) => (
-        <section key={r.id} className="cartao form">
-          <h2>{r.nome}</h2>
-          <p className="sub">
-            {r.papel === 'superadmin' ? <span className="selo">Superadmin</span> : <span>{r.papel === 'dono' ? 'Dono' : 'Colaborador'}</span>} · <span>{`${r.vendidos} de ${r.total} vendidos`}</span>
-            {r.encerrada && ' · encerrada'}
-          </p>
-          <CopiarLink codigo={r.codigo} />
-          <a href={`#/r/${r.codigo}/admin`} className="acesso-comissao">Administrar</a>
-        </section>
-      ))}
+      <div className="rifa-grade">
+        {rifas?.map((r) => (
+          <article key={r.id} className="rifa-card">
+            <a href={`#/r/${r.codigo}/admin`} className="rifa-card-link">
+              <h2>{r.nome}</h2>
+              <p className="rifa-card-meta">
+                {r.papel === 'superadmin' ? <span className="selo">Superadmin</span> : <span className="selo">{r.papel === 'dono' ? 'Dono' : 'Colaborador'}</span>}
+                <span>{`${r.vendidos} de ${r.total} vendidos`}</span>
+                {r.encerrada && <span className="selo">Encerrada</span>}
+              </p>
+              <span className="rifa-card-barra" aria-hidden="true"><span style={{ width: `${r.total ? Math.min(100, (r.vendidos / r.total) * 100) : 0}%` }} /></span>
+              <span className="rifa-card-seta" aria-hidden="true">›</span>
+            </a>
+            <Compartilhar r={r} onCopiado={setCopiado} />
+            {copiado === r.id && <span role="status" className="rifa-card-aviso">Link copiado</span>}
+          </article>
+        ))}
+      </div>
     </main>
   )
 }

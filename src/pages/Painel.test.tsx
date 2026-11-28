@@ -16,6 +16,8 @@ vi.mock('../lib/supabase', () => ({
 
 import Painel from './Painel'
 
+const rifa = { id: '1', codigo: 'natal-abc', nome: 'Rifa de Natal', total: 320, papel: 'dono', vendidos: 12, encerrada: false }
+
 describe('Painel', () => {
   it('lista as rifas do usuário', async () => {
     rpc.mockResolvedValue({
@@ -26,8 +28,32 @@ describe('Painel', () => {
     expect(await screen.findByText('Rifa de Natal')).toBeInTheDocument()
     expect(screen.getByText('12 de 320 vendidos')).toBeInTheDocument()
     expect(screen.getByText('Dono')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Administrar' })).toHaveAttribute('href', '#/r/natal-abc/admin')
+    expect(screen.getByRole('link', { name: /Rifa de Natal/ })).toHaveAttribute('href', '#/r/natal-abc/admin')
     expect(rpc).toHaveBeenCalledWith('minhas_rifas')
+  })
+  it('compartilhar usa navigator.share com a URL pública, sem navegar', async () => {
+    rpc.mockResolvedValue({ data: [rifa], error: null })
+    const share = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true })
+    window.location.hash = '#/painel'
+    render(<Painel />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Compartilhar link da rifa' }))
+    expect(share).toHaveBeenCalledWith({
+      title: 'Rifa de Natal',
+      text: 'Confira a rifa Rifa de Natal',
+      url: expect.stringMatching(/#\/r\/natal-abc$/),
+    })
+    expect(window.location.hash).toBe('#/painel')
+  })
+  it('sem navigator.share copia o link e avisa', async () => {
+    rpc.mockResolvedValue({ data: [rifa], error: null })
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true })
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    render(<Painel />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Compartilhar link da rifa' }))
+    expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/#\/r\/natal-abc$/))
+    expect(await screen.findByText('Link copiado')).toBeInTheDocument()
   })
   it('rifa de superadmin mostra o selo', async () => {
     rpc.mockResolvedValue({

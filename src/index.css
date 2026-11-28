@@ -398,3 +398,23 @@ main > .acesso-comissao { display: flex; width: fit-content; margin: 4px auto 0;
 .topo-acoes { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 12px; }
 .link-publica { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; font-size: 0.8rem; color: var(--suave); text-decoration: none; }
 .link-publica:hover, .link-publica:focus-visible { text-decoration: underline; }
+
+/* Painel: cards compactos */
+.rifa-grade { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 700px) { .rifa-grade { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1100px) { .rifa-grade { grid-template-columns: repeat(3, 1fr); } }
+.rifa-card { position: relative; background: var(--painel); border: 1px solid var(--borda); border-radius: 14px; transition: transform 0.15s, box-shadow 0.15s; }
+.rifa-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px var(--bloqueio); }
+.rifa-card:has(.rifa-card-link:focus-visible) { outline: 2px solid var(--realce); outline-offset: 2px; }
+.rifa-card-link { display: grid; gap: 8px; min-height: 104px; padding: 14px 44px 14px 16px; color: var(--texto); text-decoration: none; align-content: center; }
+.rifa-card-link:focus-visible { outline: none; }
+.rifa-card-link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.rifa-card-link h2 { margin: 0; font-family: var(--fonte-titulo); font-size: 1.1rem; line-height: 1.25; overflow-wrap: anywhere; }
+.rifa-card-meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--suave); font-size: 0.8rem; }
+.rifa-card-barra { display: block; height: 6px; border-radius: 999px; background: var(--borda); overflow: hidden; }
+.rifa-card-barra > span { display: block; height: 100%; background: var(--degrade); border-radius: inherit; }
+.rifa-card-seta { position: absolute; right: 16px; bottom: 10px; font-size: 1.6rem; line-height: 1; color: var(--realce); }
+.rifa-card-share { position: absolute; top: 4px; right: 4px; z-index: 1; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--realce); letter-spacing: 0; }
+.rifa-card-share:hover { background: var(--borda); }
+.rifa-card-share:focus-visible { outline: 2px solid var(--realce); outline-offset: 1px; }
+.rifa-card-aviso { position: absolute; top: 12px; right: 48px; z-index: 1; padding: 2px 8px; border-radius: 999px; background: var(--celula); border: 1px solid var(--ok); color: var(--ok); font-size: 0.75rem; }
