@@ -156,10 +156,17 @@ export function ConfiguracoesRifa({ rifaId, codigo, nome, total, onMudou }: Prop
       </div>
 
       <div className="bloco">
-        <h3>Premiação do ranking</h3>
-        <label className="linha">
-          <input type="checkbox" checked={semRanking} onChange={(e) => setSemRanking(e.target.checked)} /> Sem premiação
-        </label>
+        <h3 id="premiacao-titulo">Premiação do ranking</h3>
+        <div className="seg" role="radiogroup" aria-labelledby="premiacao-titulo">
+          <label>
+            <input type="radio" name="premiacao" checked={semRanking} onChange={() => setSemRanking(true)} />
+            Sem premiação
+          </label>
+          <label>
+            <input type="radio" name="premiacao" checked={!semRanking} onChange={() => setSemRanking(false)} />
+            Com premiação
+          </label>
+        </div>
         {!semRanking && (
           <>
             <ol className="lista" aria-label="Premiação do ranking">
