@@ -31,7 +31,7 @@ describe('Comissao', () => {
     const aba = await screen.findByRole('tab', { name: 'Números' })
     expect(screen.getAllByRole('tab').map((t) => t.textContent).slice(0, 2)).toEqual(['Registrar', 'Números'])
     await userEvent.click(aba)
-    expect(await screen.findByText('1 de 270 vendidos')).toBeInTheDocument()
+    expect(await screen.findByText('1 de 320 vendidos')).toBeInTheDocument()
     expect(screen.getByLabelText('Número 7, vendido')).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: 'Compartilhar' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Atualizar' })).toBeInTheDocument()

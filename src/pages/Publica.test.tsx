@@ -25,7 +25,7 @@ import Publica from './Publica'
 describe('Publica', () => {
   it('ranking só aparece no modal depois de "Ver ranking"', async () => {
     render(<Publica />)
-    await screen.findByText('1 / 270')
+    await screen.findByText('1 / 320')
     expect(screen.queryByText(/1º lugar/)).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Ver ranking' }))
     expect(await screen.findByText(/1º lugar, Ana/)).toBeInTheDocument()
@@ -34,9 +34,9 @@ describe('Publica', () => {
     render(<Publica />)
     expect(screen.getByRole('link', { name: 'Área da comissão' })).toHaveAttribute('href', '#/comissao')
   })
-  it('antes da primeira carga mostra – / 270 e Carregando…', () => {
+  it('antes da primeira carga mostra – / 320 e Carregando…', () => {
     render(<Publica />)
-    expect(screen.getByText('– / 270')).toBeInTheDocument()
+    expect(screen.getByText('– / 320')).toBeInTheDocument()
     expect(screen.getByText('Carregando…')).toBeInTheDocument()
     expect(screen.queryByRole('list')).not.toBeInTheDocument()
   })
@@ -45,7 +45,7 @@ describe('Publica', () => {
     try {
       gerar.mockClear()
       render(<Publica />)
-      await screen.findByText('1 / 270')
+      await screen.findByText('1 / 320')
       await act(() => vi.advanceTimersByTimeAsync(500))
       expect(gerar).toHaveBeenCalledTimes(1)
       await act(() => vi.advanceTimersByTimeAsync(31_000))

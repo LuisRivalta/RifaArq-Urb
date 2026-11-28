@@ -4,12 +4,12 @@ import { Grade } from './Grade'
 import { Ranking } from './Ranking'
 
 describe('Grade', () => {
-  it('mostra 270 células com estado e contador', () => {
-    render(<Grade vendidos={new Set([2, 270])} />)
-    expect(screen.getAllByRole('listitem')).toHaveLength(270)
+  it('mostra 320 células com estado e contador', () => {
+    render(<Grade vendidos={new Set([2, 320])} />)
+    expect(screen.getAllByRole('listitem')).toHaveLength(320)
     expect(screen.getByLabelText('Número 2, vendido')).toHaveClass('vendido')
     expect(screen.getByLabelText('Número 3, livre')).not.toHaveClass('vendido')
-    expect(screen.getByText('2 de 270 vendidos')).toBeInTheDocument()
+    expect(screen.getByText('2 de 320 vendidos')).toBeInTheDocument()
   })
 })
 

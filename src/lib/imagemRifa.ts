@@ -1,7 +1,7 @@
 import { TOTAL_NUMEROS } from './numeros'
 
 export function layoutGrade(total: number, largura: number, margem = 64, gap = 10) {
-  const colunas = largura >= 900 ? 15 : 10
+  const colunas = largura >= 900 ? 16 : 10
   const linhas = Math.ceil(total / colunas)
   const tamanho = Math.floor((largura - 2 * margem - gap * (colunas - 1)) / colunas)
   const larguraGrade = colunas * tamanho + (colunas - 1) * gap
