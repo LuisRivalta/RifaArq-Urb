@@ -3,6 +3,7 @@ import Publica from './pages/Publica'
 import Comissao from './pages/Comissao'
 import Painel from './pages/Painel'
 import Entrar from './pages/Entrar'
+import Convite from './pages/Convite'
 import { lerRota } from './lib/rotas'
 
 export default function App() {
@@ -26,6 +27,8 @@ export default function App() {
       return <Comissao key={rota.codigo} codigo={rota.codigo} />
     case 'entrar':
       return <Entrar />
+    case 'convite':
+      return <Convite key={rota.token} token={rota.token} />
     default:
       return <Painel />
   }

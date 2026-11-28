@@ -14,6 +14,7 @@ describe('lerRota', () => {
     expect(lerRota('#/r/abc-x1z/admin')).toEqual({ tipo: 'admin', codigo: 'abc-x1z' })
     expect(lerRota('#/painel')).toEqual({ tipo: 'painel' })
     expect(lerRota('#/entrar')).toEqual({ tipo: 'entrar' })
+    expect(lerRota('#/convite/ab12cd')).toEqual({ tipo: 'convite', token: 'ab12cd' })
     expect(lerRota('#/entrar?voltar=%23%2Fr%2Fa%2Fadmin')).toEqual({ tipo: 'entrar' })
   })
   it('desconhecido vai para o painel', () => {

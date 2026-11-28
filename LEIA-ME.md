@@ -60,6 +60,10 @@ O superadmin vê **todas** as rifas no painel (com o selo "Superadmin") e pode f
 - **Ligar:** abra `supabase/migracao-2026-11-28-superadmin.sql`, troque `COLOQUE_SEU_EMAIL` pelo e-mail da sua conta e rode o arquivo inteiro no **SQL Editor**. Pode rodar de novo (ex.: para outro e-mail). Depois rode `supabase/teste.sql` uma vez.
 - **Desligar:** no SQL Editor, `delete from public.superadmins where user_id = (select id from auth.users where lower(email) = lower('seu@email'));`
 
+## Convite por link
+Na aba **Colaboradores**, o dono gera um **link de convite** (copiar, compartilhar, trocar ou desativar; trocar invalida o anterior). Quem abre o link entra ou cria conta e clica em **Pedir para entrar**: vira um **pedido pendente**, não entra direto. O dono aprova ou recusa; cada colaborador tem a chave **Pode aprovar novos membros** (só o dono liga), e quem a tem também vê os pedidos. O convite por e-mail continua igual.
+- **Ligar no banco atual:** rode `supabase/migracao-2026-11-28-convite-link.sql` inteiro no **SQL Editor** (depois das migrações multi-rifas e superadmin; pode rodar de novo). Depois rode `supabase/teste.sql` uma vez.
+
 ## Segurança dos comprovantes
 - Só são aceitos foto (JPG, PNG, WEBP, HEIC/HEIF do iPhone) ou PDF, até 5 MB. O app confere os primeiros bytes do arquivo, não só o nome: arquivo renomeado ou SVG é recusado.
 - O nome salvo é sorteado e o banco só aceita esse formato. Arquivo enviado não pode ser alterado, só apagado.

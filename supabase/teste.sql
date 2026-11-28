@@ -9,6 +9,9 @@ declare
   uc uuid := gen_random_uuid(); -- estranho
   ud uuid := gen_random_uuid(); -- conta criada depois do convite
   ue uuid := gen_random_uuid(); -- superadmin (não membro)
+  uf uuid := gen_random_uuid(); -- entra pelo link de convite
+  ug uuid := gen_random_uuid(); -- segundo pedido pelo link
+  tok text;
   cod text;
   cod2 text;
   r uuid;
@@ -281,6 +284,76 @@ begin
   msg := null;
   begin perform count(*) from superadmins; exception when others then msg := sqlerrm; end;
   assert msg is not null, 'tabela superadmins não deve ser legível';
+  reset role;
+
+  -- ---------------------------------------------------------------- convite por link
+  insert into auth.users (id, email) values (uf, 'link@teste.local'), (ug, 'link2@teste.local');
+  -- anon vê o nome da rifa antes do login; token inválido = null
+  set local role anon;
+  assert info_convite('nao-existe') is null, 'info_convite sem link deveria ser null';
+  reset role;
+  set local role authenticated;
+  perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
+  msg := null;
+  begin perform gerar_link_convite(r); exception when others then msg := sqlerrm; end;
+  assert msg is not null, 'colaborador não gera link';
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  tok := gerar_link_convite(r);
+  assert length(tok) = 32, 'token deveria ter 32 hex';
+  reset role;
+  set local role anon;
+  assert info_convite(tok)->>'rifa_nome' = (select nome from rifas where id = r), 'anon info_convite';
+  msg := null;
+  begin perform pedir_entrada(tok); exception when others then msg := sqlerrm; end;
+  assert msg is not null, 'anon não pede entrada';
+  reset role;
+  set local role authenticated;
+  perform set_config('request.jwt.claims', json_build_object('sub', uf, 'role', 'authenticated')::text, true);
+  msg := null;
+  begin perform pedir_entrada('errado'); exception when others then msg := sqlerrm; end;
+  assert msg = 'Link de convite inválido ou desativado.', 'token inválido: ' || coalesce(msg, 'sem erro');
+  assert pedir_entrada(tok) = 'pedido', 'F pede entrada';
+  assert pedir_entrada(tok) = 'pedido', 'pedido repetido não duplica';
+  assert not eh_membro(r), 'pedido não vira membro sozinho';
+  perform set_config('request.jwt.claims', json_build_object('sub', ug, 'role', 'authenticated')::text, true);
+  assert pedir_entrada(tok) = 'pedido', 'G pede entrada';
+  perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
+  assert pedir_entrada(tok) = 'ja_membro', 'membro recebe ja_membro';
+  -- colaborador sem permissão não lista nem aprova
+  msg := null;
+  begin perform count(*) from pedidos_rifa(r); exception when others then msg := sqlerrm; end;
+  assert msg = 'Você não pode aprovar pedidos nesta rifa.', 'não aprovador lista: ' || coalesce(msg, 'sem erro');
+  msg := null;
+  begin perform aprovar_pedido(r, uf); exception when others then msg := sqlerrm; end;
+  assert msg is not null, 'não aprovador aprova';
+  msg := null;
+  begin perform definir_pode_aprovar(r, ub, true); exception when others then msg := sqlerrm; end;
+  assert msg is not null, 'colaborador não se dá permissão';
+  msg := null;
+  begin perform count(*) from rifa_pedidos; exception when others then msg := sqlerrm; end;
+  assert msg is not null, 'rifa_pedidos não deve ser legível direto';
+  -- dono liga a permissão; dono não pode receber a chave
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  assert (select count(*) from pedidos_rifa(r)) = 2, 'dono vê 2 pedidos';
+  perform definir_pode_aprovar(r, ub, true);
+  assert (select m.pode_aprovar from membros_rifa(r) m where m.user_id = ub), 'membros_rifa mostra pode_aprovar';
+  msg := null;
+  begin perform definir_pode_aprovar(r, ua, true); exception when others then msg := sqlerrm; end;
+  assert msg = 'Só colaboradores recebem essa permissão.', 'dono na chave: ' || coalesce(msg, 'sem erro');
+  -- aprovador aprova F e recusa G
+  perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
+  perform aprovar_pedido(r, uf);
+  perform recusar_pedido(r, ug);
+  assert (select count(*) from pedidos_rifa(r)) = 0, 'pedidos resolvidos';
+  assert (select papel = 'colaborador' and not pode_aprovar from rifa_membros where rifa_id = r and user_id = uf),
+    'F aprovado como colaborador sem permissão';
+  assert not exists (select 1 from rifa_membros where rifa_id = r and user_id = ug), 'G recusado';
+  -- trocar invalida o anterior; desativar desliga
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  assert gerar_link_convite(r) <> tok, 'trocar gera token novo';
+  assert info_convite(tok) is null, 'token antigo invalidado';
+  perform desativar_link_convite(r);
+  assert (select convite_token from rifas where id = r) is null, 'link desativado';
   reset role;
 
   raise notice 'TODOS OS TESTES PASSARAM';

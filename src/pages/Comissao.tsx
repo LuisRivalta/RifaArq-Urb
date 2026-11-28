@@ -59,7 +59,17 @@ export default function Comissao({ codigo = '' }: { codigo?: string }) {
   }, [carregarVendedores])
 
   const dono = rifa?.papel === 'dono' || rifa?.papel === 'superadmin'
-  const abas: readonly Aba[] = dono ? [...ABAS, ...ABAS_DONO] : ABAS
+  // Colaborador com pode_aprovar vê a aba Colaboradores só com os pedidos pendentes.
+  const [aprovador, setAprovador] = useState(false)
+  const meuId = sessao?.user.id
+  useEffect(() => {
+    setAprovador(false)
+    if (!rifaId || dono || !meuId) return
+    supabase.rpc('membros_rifa', { p_rifa: rifaId }).then(({ data }) =>
+      setAprovador(((data as { user_id: string; pode_aprovar?: boolean }[] | null) ?? []).some((m) => m.user_id === meuId && m.pode_aprovar)),
+    )
+  }, [rifaId, dono, meuId])
+  const abas: readonly Aba[] = dono ? [...ABAS, ...ABAS_DONO] : aprovador ? [...ABAS, 'Colaboradores'] : ABAS
 
   function teclaAba(e: KeyboardEvent) {
     const i = abas.indexOf(aba)
@@ -128,7 +138,7 @@ export default function Comissao({ codigo = '' }: { codigo?: string }) {
         {aba === 'Configurações' && (
           <ConfiguracoesRifa rifaId={rifa.id} codigo={rifa.codigo} nome={rifa.nome} total={rifa.total} onMudou={carregarRifa} />
         )}
-        {aba === 'Colaboradores' && <ColaboradoresRifa rifaId={rifa.id} />}
+        {aba === 'Colaboradores' && <ColaboradoresRifa rifaId={rifa.id} dono={dono} />}
       </div>
     </main>
   )

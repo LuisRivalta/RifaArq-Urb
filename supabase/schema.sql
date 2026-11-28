@@ -11,13 +11,15 @@ create table public.rifas (
   total_numeros int not null check (total_numeros >= 1),
   criada_por uuid not null references auth.users,
   criada_em timestamptz not null default now(),
-  encerrada_em timestamptz
+  encerrada_em timestamptz,
+  convite_token text unique -- null = sem link de convite
 );
 
 create table public.rifa_membros (
   rifa_id uuid not null references public.rifas on delete cascade,
   user_id uuid not null references auth.users on delete cascade,
   papel text not null check (papel in ('dono', 'colaborador')),
+  pode_aprovar boolean not null default false, -- aprova pedidos do link de convite
   primary key (rifa_id, user_id)
 );
 create index rifa_membros_user on public.rifa_membros (user_id);
@@ -86,6 +88,13 @@ create table public.sorteios (
 create table public.superadmins (
   user_id uuid primary key references auth.users on delete cascade,
   criado_em timestamptz not null default now()
+);
+
+create table public.rifa_pedidos (
+  rifa_id uuid not null references public.rifas on delete cascade,
+  user_id uuid not null references auth.users on delete cascade,
+  criado_em timestamptz not null default now(),
+  primary key (rifa_id, user_id)
 );
 
 create table public.rifas_excluidas (
@@ -516,18 +525,6 @@ begin
 end;
 $$;
 
-create or replace function public.membros_rifa(p_rifa uuid)
-returns table (user_id uuid, email text, papel text)
-language plpgsql stable security definer set search_path = public as $$
-begin
-  perform public.exigir_membro(p_rifa);
-  return query
-    select m.user_id, u.email::text, m.papel
-      from public.rifa_membros m join auth.users u on u.id = m.user_id
-     where m.rifa_id = p_rifa
-     order by (m.papel = 'dono') desc, u.email;
-end;
-$$;
 
 -- Grava a lista de prêmios (em ordem) numa transação, respeitando proteger_premio:
 -- sorteados ficam no topo e não mudam de ordem; os demais vão para depois do maior sorteado.
@@ -595,12 +592,147 @@ begin
   delete from public.premios_ranking where rifa_id = p_rifa and posicao > jsonb_array_length(p_itens);
 end;
 $$;
+-- ============================================================ convite por link
+
+-- >>> CONVITE-LINK (mesmo bloco em schema.sql)
+create or replace function public.pode_aprovar(p_rifa uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.eh_dono(p_rifa)
+      or exists (select 1 from public.rifa_membros
+                  where rifa_id = p_rifa and user_id = auth.uid() and pode_aprovar);
+$$;
+
+create or replace function public.exigir_aprovador(p_rifa uuid) returns void
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.exigir_membro(p_rifa);
+  if not public.pode_aprovar(p_rifa) then
+    raise exception 'Você não pode aprovar pedidos nesta rifa.';
+  end if;
+end;
+$$;
+
+create or replace function public.membros_rifa(p_rifa uuid)
+returns table (user_id uuid, email text, papel text, pode_aprovar boolean)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.exigir_membro(p_rifa);
+  return query
+    select m.user_id, u.email::text, m.papel, m.pode_aprovar
+      from public.rifa_membros m join auth.users u on u.id = m.user_id
+     where m.rifa_id = p_rifa
+     order by (m.papel = 'dono') desc, u.email;
+end;
+$$;
+
+-- gen_random_uuid (pg_catalog, aleatório criptográfico): 32 hex sem depender de pgcrypto.
+create or replace function public.gerar_link_convite(p_rifa uuid) returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  v_token text := replace(gen_random_uuid()::text, '-', '');
+begin
+  perform public.exigir_dono(p_rifa);
+  update public.rifas set convite_token = v_token where id = p_rifa;
+  return v_token;
+end;
+$$;
+
+create or replace function public.desativar_link_convite(p_rifa uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.exigir_dono(p_rifa);
+  update public.rifas set convite_token = null where id = p_rifa;
+end;
+$$;
+
+-- Público (anon também): nome e código (o código já é público), para mostrar antes do login.
+create or replace function public.info_convite(p_token text) returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object('rifa_nome', nome, 'codigo', codigo) from public.rifas
+   where convite_token = nullif(btrim(p_token), '');
+$$;
+
+create or replace function public.pedir_entrada(p_token text) returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_rifa uuid;
+begin
+  if v_uid is null then raise exception 'Faça login para continuar.'; end if;
+  select id into v_rifa from public.rifas where convite_token = nullif(btrim(p_token), '');
+  if v_rifa is null then raise exception 'Link de convite inválido ou desativado.'; end if;
+  if exists (select 1 from public.rifa_membros where rifa_id = v_rifa and user_id = v_uid) then
+    return 'ja_membro';
+  end if;
+  insert into public.rifa_pedidos (rifa_id, user_id) values (v_rifa, v_uid)
+    on conflict (rifa_id, user_id) do nothing;
+  return 'pedido';
+end;
+$$;
+
+create or replace function public.pedidos_rifa(p_rifa uuid)
+returns table (user_id uuid, email text, criado_em timestamptz)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.exigir_aprovador(p_rifa);
+  return query
+    select p.user_id, u.email::text, p.criado_em
+      from public.rifa_pedidos p join auth.users u on u.id = p.user_id
+     where p.rifa_id = p_rifa
+     order by p.criado_em;
+end;
+$$;
+
+create or replace function public.aprovar_pedido(p_rifa uuid, p_user uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.exigir_aprovador(p_rifa);
+  delete from public.rifa_pedidos where rifa_id = p_rifa and user_id = p_user;
+  if not found then raise exception 'Pedido não encontrado.'; end if;
+  insert into public.rifa_membros (rifa_id, user_id, papel)
+    values (p_rifa, p_user, 'colaborador') on conflict (rifa_id, user_id) do nothing;
+end;
+$$;
+
+create or replace function public.recusar_pedido(p_rifa uuid, p_user uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.exigir_aprovador(p_rifa);
+  delete from public.rifa_pedidos where rifa_id = p_rifa and user_id = p_user;
+end;
+$$;
+
+create or replace function public.definir_pode_aprovar(p_rifa uuid, p_user uuid, p_valor boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.exigir_dono(p_rifa);
+  update public.rifa_membros set pode_aprovar = coalesce(p_valor, false)
+   where rifa_id = p_rifa and user_id = p_user and papel = 'colaborador';
+  if not found then raise exception 'Só colaboradores recebem essa permissão.'; end if;
+end;
+$$;
+
+revoke all on function
+  public.pode_aprovar(uuid), public.exigir_aprovador(uuid), public.membros_rifa(uuid),
+  public.gerar_link_convite(uuid), public.desativar_link_convite(uuid), public.info_convite(text),
+  public.pedir_entrada(text), public.pedidos_rifa(uuid), public.aprovar_pedido(uuid, uuid),
+  public.recusar_pedido(uuid, uuid), public.definir_pode_aprovar(uuid, uuid, boolean)
+  from public, anon, authenticated;
+grant execute on function
+  public.pode_aprovar(uuid), public.membros_rifa(uuid),
+  public.gerar_link_convite(uuid), public.desativar_link_convite(uuid), public.info_convite(text),
+  public.pedir_entrada(text), public.pedidos_rifa(uuid), public.aprovar_pedido(uuid, uuid),
+  public.recusar_pedido(uuid, uuid), public.definir_pode_aprovar(uuid, uuid, boolean)
+  to authenticated;
+grant execute on function public.info_convite(text) to anon;
+-- <<< CONVITE-LINK
+
 -- ============================================================ grants
 
 -- O Supabase concede tudo a anon/authenticated por padrão: fechar e abrir só o necessário.
 revoke all on public.rifas, public.rifa_membros, public.rifa_convites, public.premios,
   public.premios_ranking, public.vendedores, public.vendas, public.sorteios, public.rifas_excluidas,
-  public.superadmins
+  public.superadmins, public.rifa_pedidos
   from anon, authenticated, public;
 grant select on public.rifas, public.rifa_membros, public.rifa_convites, public.vendas, public.sorteios
   to authenticated;
@@ -637,6 +769,7 @@ grant execute on function public.rifa_publica(text) to anon;
 alter table public.rifas enable row level security;
 alter table public.rifa_membros enable row level security;
 alter table public.rifa_convites enable row level security;
+alter table public.rifa_pedidos enable row level security; -- sem policy: só funções
 alter table public.premios enable row level security;
 alter table public.premios_ranking enable row level security;
 alter table public.vendedores enable row level security;

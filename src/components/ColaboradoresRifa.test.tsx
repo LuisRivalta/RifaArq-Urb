@@ -2,11 +2,13 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const m = vi.hoisted(() => ({ rpc: vi.fn(), convites: [] as unknown[] }))
+const m = vi.hoisted(() => ({ rpc: vi.fn(), convites: [] as unknown[], token: null as string | null, pedidos: [] as unknown[] }))
 vi.mock('../lib/supabase', () => ({
   supabase: {
     rpc: m.rpc,
-    from: () => ({ select: () => ({ eq: () => Promise.resolve({ data: m.convites, error: null }) }) }),
+    from: (t: string) => ({
+      select: () => ({ eq: () => Promise.resolve({ data: t === 'rifas' ? [{ convite_token: m.token }] : m.convites, error: null }) }),
+    }),
   },
 }))
 
@@ -14,13 +16,17 @@ import { ColaboradoresRifa } from './ColaboradoresRifa'
 
 const MEMBROS = [
   { user_id: 'u1', email: 'dona@x.com', papel: 'dono' },
-  { user_id: 'u2', email: 'luis@x.com', papel: 'colaborador' },
+  { user_id: 'u2', email: 'luis@x.com', papel: 'colaborador', pode_aprovar: false },
 ]
 
 beforeEach(() => {
   m.convites = [{ email: 'novo@x.com' }]
+  m.token = null
+  m.pedidos = []
   m.rpc.mockReset()
-  m.rpc.mockImplementation((fn: string) => Promise.resolve({ data: fn === 'membros_rifa' ? MEMBROS : null, error: null }))
+  m.rpc.mockImplementation((fn: string) =>
+    Promise.resolve({ data: fn === 'membros_rifa' ? MEMBROS : fn === 'pedidos_rifa' ? m.pedidos : null, error: null }),
+  )
   vi.restoreAllMocks()
 })
 
@@ -81,5 +87,50 @@ describe('ColaboradoresRifa', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Cancelar' }))
     expect(m.rpc).toHaveBeenCalledWith('cancelar_convite', { p_rifa: 'r1', p_email: 'novo@x.com' })
     expect(await screen.findByText('Convite cancelado.')).toBeInTheDocument()
+  })
+
+  it('link de convite: gerar, copiar e desativar', async () => {
+    const escrever = vi.fn(() => Promise.resolve())
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: escrever }, configurable: true })
+    render(<ColaboradoresRifa rifaId="r1" />)
+    m.rpc.mockImplementationOnce(() => Promise.resolve({ data: 'tok123', error: null }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Gerar link' }))
+    expect(m.rpc).toHaveBeenCalledWith('gerar_link_convite', { p_rifa: 'r1' })
+    expect(await screen.findByText(/#\/convite\/tok123$/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Copiar link' }))
+    expect(escrever).toHaveBeenCalledWith(expect.stringMatching(/#\/convite\/tok123$/))
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    await userEvent.click(screen.getByRole('button', { name: 'Desativar' }))
+    expect(m.rpc).toHaveBeenCalledWith('desativar_link_convite', { p_rifa: 'r1' })
+  })
+
+  it('pedidos pendentes: aprovar e recusar', async () => {
+    m.pedidos = [{ user_id: 'u9', email: 'quer@x.com' }]
+    render(<ColaboradoresRifa rifaId="r1" />)
+    const lista = screen.getByRole('list', { name: 'Pedidos pendentes' })
+    await userEvent.click(await within(lista).findByRole('button', { name: 'Aprovar' }))
+    expect(m.rpc).toHaveBeenCalledWith('aprovar_pedido', { p_rifa: 'r1', p_user: 'u9' })
+    expect(await screen.findByText('quer@x.com agora é colaborador(a).')).toBeInTheDocument()
+    await userEvent.click(within(lista).getByRole('button', { name: 'Recusar' }))
+    expect(m.rpc).toHaveBeenCalledWith('recusar_pedido', { p_rifa: 'r1', p_user: 'u9' })
+  })
+
+  it('chave "Pode aprovar" chama definir_pode_aprovar', async () => {
+    render(<ColaboradoresRifa rifaId="r1" />)
+    const chave = await screen.findByRole('switch', { name: 'Pode aprovar novos membros' })
+    expect(screen.getAllByRole('switch')).toHaveLength(1)
+    expect(chave).toHaveAttribute('aria-checked', 'false')
+    await userEvent.click(chave)
+    expect(m.rpc).toHaveBeenCalledWith('definir_pode_aprovar', { p_rifa: 'r1', p_user: 'u2', p_valor: true })
+  })
+
+  it('aprovador (não dono) vê só os pedidos', async () => {
+    m.pedidos = [{ user_id: 'u9', email: 'quer@x.com' }]
+    render(<ColaboradoresRifa rifaId="r1" dono={false} />)
+    expect(await screen.findByText('quer@x.com')).toBeInTheDocument()
+    expect(screen.queryByText('Link de convite')).not.toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Membros' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument()
+    expect(m.rpc).not.toHaveBeenCalledWith('membros_rifa', expect.anything())
   })
 })
