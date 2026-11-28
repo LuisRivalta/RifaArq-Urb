@@ -100,6 +100,10 @@ h3, .contador, caption { margin: 0 0 12px; font-size: 0.75rem; font-weight: 400;
 .legenda .sw.vendido { background: var(--vendido-bg); border-color: var(--borda); position: relative; }
 .legenda .sw.vendido::after { content: ''; position: absolute; left: 2px; right: 2px; top: 50%; height: 1.5px; margin-top: -0.75px; background: var(--vendido-texto); }
 .rodape-publico { display: flex; justify-content: center; margin-top: 8px; }
+.premios { background: var(--painel); border: 1px solid var(--borda); border-radius: 14px; padding: 16px 20px; }
+.premios h2 { margin: 0 0 8px; font: 500 1.2rem var(--fonte-titulo); }
+.premios ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.premios b { color: var(--destaque); margin-right: 4px; }
 button.discreto { font-size: 0.8rem; padding: 6px 14px; min-height: 0; }
 .modal-ranking { padding: 8px 18px 18px; overflow-y: auto; flex: 1; min-height: 0; }
 

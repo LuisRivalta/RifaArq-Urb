@@ -26,7 +26,7 @@ function espiarDownload() {
 
 describe('CompartilharRifa', () => {
   it('desabilitado sem dados', () => {
-    render(<CompartilharRifa vendidos={null} />)
+    render(<CompartilharRifa nome="Rifa X" total={10} vendidos={null} />)
     expect(screen.getByRole('button', { name: 'Compartilhar' })).toBeDisabled()
   })
 
@@ -34,7 +34,7 @@ describe('CompartilharRifa', () => {
     const share = vi.fn(() => Promise.resolve())
     nav.canShare = () => true
     nav.share = share
-    render(<CompartilharRifa vendidos={new Set([1])} />)
+    render(<CompartilharRifa nome="Rifa X" total={10} vendidos={new Set([1])} />)
     await userEvent.click(await pronto())
     expect(share).toHaveBeenCalled()
     const arg = (share.mock.calls[0] as unknown as [ShareData])[0]
@@ -44,7 +44,7 @@ describe('CompartilharRifa', () => {
 
   it('baixa o PNG quando não dá para compartilhar', async () => {
     const clique = espiarDownload()
-    render(<CompartilharRifa vendidos={new Set()} />)
+    render(<CompartilharRifa nome="Rifa X" total={10} vendidos={new Set()} />)
     await userEvent.click(await pronto())
     expect(clique).toHaveBeenCalled()
     expect((clique.mock.contexts[0] as HTMLAnchorElement).download).toMatch(/^lote-da-sorte-.*\.png$/)
@@ -54,7 +54,7 @@ describe('CompartilharRifa', () => {
     const clique = espiarDownload()
     nav.canShare = () => true
     nav.share = () => Promise.reject(new DOMException('gesto', 'NotAllowedError'))
-    render(<CompartilharRifa vendidos={new Set()} />)
+    render(<CompartilharRifa nome="Rifa X" total={10} vendidos={new Set()} />)
     await userEvent.click(await pronto())
     await waitFor(() => expect(clique).toHaveBeenCalled())
   })
@@ -64,7 +64,7 @@ describe('CompartilharRifa', () => {
     const share = vi.fn(() => Promise.reject(new DOMException('cancelado', 'AbortError')))
     nav.canShare = () => true
     nav.share = share
-    render(<CompartilharRifa vendidos={new Set()} />)
+    render(<CompartilharRifa nome="Rifa X" total={10} vendidos={new Set()} />)
     await userEvent.click(await pronto())
     await waitFor(() => expect(share).toHaveBeenCalled())
     await new Promise((r) => setTimeout(r, 0))
@@ -74,7 +74,7 @@ describe('CompartilharRifa', () => {
   it('falha na geração oferece "Tentar de novo" e regenera', async () => {
     gerar.mockClear()
     gerar.mockImplementationOnce(() => Promise.reject(new Error('x')))
-    render(<CompartilharRifa vendidos={new Set()} />)
+    render(<CompartilharRifa nome="Rifa X" total={10} vendidos={new Set()} />)
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
     await pronto()

@@ -1,54 +1,88 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { act } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
-const tabelas: Record<string, unknown[]> = {
-  numeros_vendidos: [{ numero: 3 }],
-  ranking: [{ vendedor: 'Ana', quantidade: 1 }],
-  resultado: [],
+const rifa = {
+  id: '1',
+  codigo: 'natal-abc',
+  nome: 'Rifa de Natal Arq & Urb',
+  total: 50,
+  encerrada: true,
+  vendidos: [3, 7],
+  ranking: [{ vendedor: 'Ana', quantidade: 2 }],
+  premios: [
+    { ordem: 2, descricao: 'Vale-presente', numero: null, vendedor: null },
+    { ordem: 1, descricao: 'Cesta de Natal', numero: 7, vendedor: 'Ana' },
+  ],
+  premios_ranking: [{ posicao: 1, descricao: 'R$ 50' }],
 }
-vi.mock('../lib/supabase', () => ({
-  supabase: {
-    from: (t: string) => {
-      const r = Promise.resolve({ data: tabelas[t], error: null })
-      return { select: () => Object.assign(r, { limit: () => r }) }
-    },
-  },
-}))
+const rpc = vi.fn((..._a: unknown[]) => Promise.resolve({ data: rifa as unknown, error: null }))
+vi.mock('../lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => rpc(...a) } }))
 
-const gerar = vi.fn(() => Promise.resolve(new Blob(['x'])))
-vi.mock('../lib/imagemRifa', () => ({ gerarImagemRifa: () => gerar() }))
+const gerar = vi.fn((..._a: unknown[]) => Promise.resolve(new Blob(['x'])))
+vi.mock('../lib/imagemRifa', () => ({ gerarImagemRifa: (...a: unknown[]) => gerar(...a) }))
 
 import Publica from './Publica'
 
 describe('Publica', () => {
-  it('ranking só aparece no modal depois de "Ver ranking"', async () => {
-    render(<Publica />)
-    await screen.findByText('1 / 320')
+  it('carrega a rifa pelo código, com nome como título e total da rifa', async () => {
+    render(<Publica codigo="natal-abc" />)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Rifa de Natal Arq & Urb' })).toBeInTheDocument()
+    expect(rpc).toHaveBeenCalledWith('rifa_publica', { p_codigo: 'natal-abc' })
+    expect(document.title).toBe('Rifa de Natal Arq & Urb')
+    expect(screen.getByText('2 / 50')).toBeInTheDocument()
+    expect(screen.getAllByRole('listitem', { name: /^Número/ })).toHaveLength(50)
+  })
+  it('prêmios em ordem; sorteado mostra número e vendedor, nunca comprador', async () => {
+    render(<Publica codigo="natal-abc" />)
+    const secao = await screen.findByRole('region', { name: 'Prêmios' })
+    const itens = within(secao).getAllByRole('listitem')
+    expect(itens[0]).toHaveTextContent('1º Cesta de Natal')
+    expect(itens[0]).toHaveTextContent('Nº 7 · vendido por Ana')
+    expect(itens[1]).toHaveTextContent('2º Vale-presente')
+    expect(itens[1]).not.toHaveTextContent('Nº')
+    expect(screen.queryByText(/comprador/i)).not.toBeInTheDocument()
+  })
+  it('ranking no modal com prêmio por posição', async () => {
+    render(<Publica codigo="natal-abc" />)
+    await screen.findByText('2 / 50')
     expect(screen.queryByText(/1º lugar/)).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Ver ranking' }))
-    expect(await screen.findByText(/1º lugar, Ana/)).toBeInTheDocument()
+    expect(await screen.findByText('1º lugar, Ana, 2 números, prêmio: R$ 50')).toBeInTheDocument()
   })
-  it('tem acesso discreto à área da comissão', async () => {
-    render(<Publica />)
-    expect(screen.getByRole('link', { name: 'Área da comissão' })).toHaveAttribute('href', '#/comissao')
+  it('acesso discreto à área do organizador da rifa', async () => {
+    render(<Publica codigo="natal-abc" />)
+    expect(await screen.findByRole('link', { name: 'Área do organizador' })).toHaveAttribute('href', '#/r/natal-abc/admin')
   })
-  it('antes da primeira carga mostra – / 320 e Carregando…', () => {
-    render(<Publica />)
-    expect(screen.getByText('– / 320')).toBeInTheDocument()
+  it('passa nome e total para a imagem', async () => {
+    gerar.mockClear()
+    render(<Publica codigo="natal-abc" />)
+    await vi.waitFor(() => expect(gerar).toHaveBeenCalled())
+    expect(gerar.mock.calls[0].slice(0, 2)).toEqual(['Rifa de Natal Arq & Urb', 50])
+  })
+  it('rifa inexistente mostra "Rifa não encontrada"', async () => {
+    rpc.mockResolvedValueOnce({ data: null, error: null })
+    render(<Publica codigo="nao-existe" />)
+    expect(await screen.findByRole('heading', { name: 'Rifa não encontrada' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Entrar/ })).toHaveAttribute('href', '#/entrar')
+    expect(screen.queryByRole('button', { name: 'Ver ranking' })).not.toBeInTheDocument()
+  })
+  it('antes da primeira carga mostra Carregando…', () => {
+    render(<Publica codigo="natal-abc" />)
     expect(screen.getByText('Carregando…')).toBeInTheDocument()
-    expect(screen.queryByRole('list')).not.toBeInTheDocument()
   })
   it('polling sem mudança não regenera a imagem', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     try {
       gerar.mockClear()
-      render(<Publica />)
-      await screen.findByText('1 / 320')
+      rpc.mockClear()
+      render(<Publica codigo="natal-abc" />)
+      await screen.findByText('2 / 50')
       await act(() => vi.advanceTimersByTimeAsync(500))
       expect(gerar).toHaveBeenCalledTimes(1)
       await act(() => vi.advanceTimersByTimeAsync(31_000))
+      expect(rpc.mock.calls.length).toBeGreaterThanOrEqual(2)
       expect(gerar).toHaveBeenCalledTimes(1)
     } finally {
       vi.useRealTimers()

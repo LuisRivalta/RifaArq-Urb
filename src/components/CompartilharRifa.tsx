@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { gerarImagemRifa } from '../lib/imagemRifa'
 
-export function CompartilharRifa({ vendidos }: { vendidos: Set<number> | null }) {
+export function CompartilharRifa({ nome, total, vendidos }: { nome: string; total: number; vendidos: Set<number> | null }) {
   const [file, setFile] = useState<File | null>(null)
   const [erro, setErro] = useState('')
   const [podeCopiar, setPodeCopiar] = useState(false)
@@ -17,7 +17,7 @@ export function CompartilharRifa({ vendidos }: { vendidos: Set<number> | null })
     if (!vendidos) return
     let vivo = true
     const id = setTimeout(() => {
-      gerarImagemRifa(vendidos)
+      gerarImagemRifa(nome, total, vendidos)
         .then((b) => {
           if (vivo) setFile(new File([b], `lote-da-sorte-${new Date().toLocaleDateString('sv-SE')}.png`, { type: 'image/png' }))
         })
@@ -31,7 +31,7 @@ export function CompartilharRifa({ vendidos }: { vendidos: Set<number> | null })
       vivo = false
       clearTimeout(id)
     }
-  }, [vendidos, tentativa])
+  }, [nome, total, vendidos, tentativa])
 
   function baixar(f: File) {
     const url = URL.createObjectURL(f)

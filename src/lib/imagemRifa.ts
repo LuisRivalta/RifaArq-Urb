@@ -1,9 +1,11 @@
-import { TOTAL_NUMEROS } from './numeros'
-
 export function layoutGrade(total: number, largura: number, margem = 64, gap = 10) {
-  const colunas = largura >= 900 ? 16 : 10
+  // 320 → 16 colunas; poucos números → 10 (ou menos, se nem enchem uma linha); muitos → até 25 (célula ≥ 28px em 1080).
+  // ponytail: a altura cresce com o total; acima de ~9.500 números passa do limite de canvas do iOS (16,7 Mpx)
+  // e a geração falha com "Tentar de novo". Se isso importar, reduzir a largura ou paginar a imagem.
+  const max = largura >= 900 ? 25 : 10
+  const colunas = Math.min(total, Math.max(10, Math.min(max, Math.ceil(Math.sqrt(total * 0.8)))))
   const linhas = Math.ceil(total / colunas)
-  const tamanho = Math.floor((largura - 2 * margem - gap * (colunas - 1)) / colunas)
+  const tamanho = Math.min(120, Math.floor((largura - 2 * margem - gap * (colunas - 1)) / colunas))
   const larguraGrade = colunas * tamanho + (colunas - 1) * gap
   return {
     colunas, linhas, tamanho, gap,
@@ -19,14 +21,18 @@ const TEMAS = {
 
 const doisDig = (n: number) => String(n).padStart(2, '0')
 
-export async function gerarImagemRifa(vendidos: Set<number>, opcoes: { tema?: 'escuro' | 'claro' } = {}): Promise<Blob> {
+export async function gerarImagemRifa(
+  nome: string,
+  total: number,
+  vendidos: Set<number>,
+  opcoes: { tema?: 'escuro' | 'claro' } = {}): Promise<Blob> {
   const t = TEMAS[opcoes.tema ?? 'escuro']
   await Promise.all([document.fonts?.load('700 20px Inter'), document.fonts?.load('700 60px "Playfair Display"')]).catch(() => {})
   await document.fonts?.ready
   const titulo = document.fonts?.check('48px "Playfair Display"') ? '"Playfair Display", serif' : 'Georgia, serif'
   const corpo = 'Inter, system-ui, sans-serif'
   const L = 1080
-  const g = layoutGrade(TOTAL_NUMEROS, L)
+  const g = layoutGrade(total, L)
   const topoGrade = 330
   const H = topoGrade + g.alturaGrade + 200
 
@@ -44,19 +50,23 @@ export async function gerarImagemRifa(vendidos: Set<number>, opcoes: { tema?: 'e
   c.textAlign = 'center'
   c.textBaseline = 'alphabetic'
   c.fillStyle = t.texto
-  c.font = `600 88px ${titulo}`
-  c.fillText('Lote da Sorte', L / 2, 140)
+  let fonte = 88
+  c.font = `600 ${fonte}px ${titulo}`
+  while (fonte > 40 && c.measureText(nome).width > L - 120) c.font = `600 ${(fonte -= 4)}px ${titulo}`
+  c.fillText(nome, L / 2, 140, L - 120)
   c.fillStyle = t.suave
   c.font = `400 26px ${corpo}`
-  c.fillText('RIFA · ARQUITETURA & URBANISMO', L / 2, 190)
-  const vend = [...vendidos].filter((n) => n >= 1 && n <= TOTAL_NUMEROS).length
+  c.fillText('LOTE DA SORTE', L / 2, 190)
+  const vend = [...vendidos].filter((n) => n >= 1 && n <= total).length
   c.fillStyle = t.realce
   c.font = `600 34px ${corpo}`
-  c.fillText(`${vend} de ${TOTAL_NUMEROS} vendidos · ${TOTAL_NUMEROS - vend} livres`, L / 2, 262)
+  c.fillText(`${vend} de ${total} vendidos · ${total - vend} livres`, L / 2, 262)
 
   const raio = Math.round(g.tamanho * 0.18)
   c.textBaseline = 'middle'
-  for (let i = 0; i < TOTAL_NUMEROS; i++) {
+  // Fonte encolhe com os dígitos para 4–5 algarismos caberem na célula.
+  const escala = Math.min(1, 3 / String(total).length)
+  for (let i = 0; i < total; i++) {
     const n = i + 1
     const x = g.x0 + (i % g.colunas) * (g.tamanho + g.gap)
     const y = topoGrade + Math.floor(i / g.colunas) * (g.tamanho + g.gap)
@@ -71,7 +81,7 @@ export async function gerarImagemRifa(vendidos: Set<number>, opcoes: { tema?: 'e
       c.lineWidth = 1.5
       c.stroke()
       c.fillStyle = t.suave
-      c.font = `500 ${Math.round(g.tamanho * 0.36)}px ${corpo}`
+      c.font = `500 ${Math.round(g.tamanho * 0.36 * escala)}px ${corpo}`
       c.fillText(String(n), cx, cy)
       c.strokeStyle = t.suave
       c.globalAlpha = 0.55
@@ -88,7 +98,7 @@ export async function gerarImagemRifa(vendidos: Set<number>, opcoes: { tema?: 'e
       c.fillStyle = gr
       c.fill()
       c.fillStyle = '#fff'
-      c.font = `700 ${Math.round(g.tamanho * 0.38)}px ${corpo}`
+      c.font = `700 ${Math.round(g.tamanho * 0.38 * escala)}px ${corpo}`
       c.fillText(String(n), cx, cy)
     }
   }

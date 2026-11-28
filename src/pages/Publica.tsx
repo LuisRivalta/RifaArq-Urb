@@ -3,14 +3,21 @@ import { Grade } from '../components/Grade'
 import { Ranking } from '../components/Ranking'
 import { CompartilharRifa } from '../components/CompartilharRifa'
 import { supabase } from '../lib/supabase'
-import { TOTAL_NUMEROS, mesmoConjunto } from '../lib/numeros'
+import { mesmoConjunto } from '../lib/numeros'
 
-type Resultado = { numero: number; vendedor: string }
+type Rifa = {
+  nome: string
+  total: number
+  vendidos: number[]
+  ranking: { vendedor: string; quantidade: number }[]
+  premios: { ordem: number; descricao: string; numero?: number | null; vendedor?: string | null }[]
+  premios_ranking: { posicao: number; descricao: string }[]
+}
 
-export default function Publica(_props: { codigo?: string }) {
+export default function Publica({ codigo }: { codigo: string }) {
+  // undefined = carregando; null = não existe
+  const [rifa, setRifa] = useState<Rifa | null | undefined>(undefined)
   const [vendidos, setVendidos] = useState<Set<number> | null>(null)
-  const [ranking, setRanking] = useState<{ vendedor: string; quantidade: number }[]>([])
-  const [resultado, setResultado] = useState<Resultado | null>(null)
   const [erro, setErro] = useState(false)
   const dialogo = useRef<HTMLDialogElement>(null)
   const botao = useRef<HTMLButtonElement>(null)
@@ -20,17 +27,15 @@ export default function Publica(_props: { codigo?: string }) {
     let vivo = true
     async function carregar() {
       try {
-        const [n, r, s] = await Promise.all([
-          supabase.from('numeros_vendidos').select('numero'),
-          supabase.from('ranking').select('vendedor, quantidade'),
-          supabase.from('resultado').select('numero, vendedor').limit(1),
-        ])
-        if (n.error || r.error || s.error) throw new Error('falha')
+        const { data, error } = await supabase.rpc('rifa_publica', { p_codigo: codigo })
+        if (error) throw error
         if (!vivo) return
-        const novo = new Set(n.data.map((x) => x.numero as number))
-        setVendidos((a) => (mesmoConjunto(a, novo) ? a : novo))
-        setRanking(r.data as { vendedor: string; quantidade: number }[])
-        setResultado((s.data[0] as Resultado | undefined) ?? null)
+        const r = data as Rifa | null
+        setRifa(r)
+        if (r) {
+          const novo = new Set(r.vendidos ?? [])
+          setVendidos((a) => (mesmoConjunto(a, novo) ? a : novo))
+        }
         setErro(false)
       } catch {
         if (vivo) setErro(true)
@@ -42,7 +47,11 @@ export default function Publica(_props: { codigo?: string }) {
       vivo = false
       clearInterval(id)
     }
-  }, [])
+  }, [codigo])
+
+  useEffect(() => {
+    if (rifa) document.title = rifa.nome
+  }, [rifa?.nome])
 
   useEffect(() => {
     const d = dialogo.current
@@ -62,15 +71,28 @@ export default function Publica(_props: { codigo?: string }) {
     botao.current?.focus()
   }
 
+  if (rifa === null)
+    return (
+      <main className="pagina">
+        <h1 className="nome">Rifa não encontrada</h1>
+        <p className="sub">Confira o link com quem te enviou.</p>
+        <a href="#/entrar" className="acesso-comissao">Entrar para criar ou administrar rifas</a>
+      </main>
+    )
+
+  const premios = [...(rifa?.premios ?? [])].sort((a, b) => a.ordem - b.ordem)
+  const premiosRanking = rifa?.premios_ranking ?? []
+  const primeiro = premiosRanking.find((p) => p.posicao === 1)
+
   return (
     <main className="pagina">
       <header className="topo">
         <div>
-          <h1 className="nome">Lote da <i>Sorte</i></h1>
-          <p className="sub">Rifa · Arquitetura &amp; Urbanismo</p>
+          <h1 className="nome">{rifa?.nome ?? 'Lote da Sorte'}</h1>
+          <p className="sub">Lote da Sorte</p>
         </div>
         <div className="stat">
-          <b>{vendidos?.size ?? '–'} / {TOTAL_NUMEROS}</b>vendidos
+          <b>{vendidos?.size ?? '–'} / {rifa?.total ?? '–'}</b>vendidos
         </div>
       </header>
       {erro && (
@@ -78,23 +100,39 @@ export default function Publica(_props: { codigo?: string }) {
           Sem conexão. Mostrando os últimos dados; tentando de novo em instantes.
         </p>
       )}
-      {resultado && (
-        <p className="destaque">
-          Número sorteado: <b>{resultado.numero}</b> — vendido por {resultado.vendedor}
-        </p>
+      {premios.length > 0 && (
+        <section aria-labelledby="premios-titulo" className="premios">
+          <h2 id="premios-titulo">Prêmios</h2>
+          <ol>
+            {premios.map((p) => (
+              <li key={p.ordem}>
+                <b>{p.ordem}º</b> {p.descricao}
+                {p.numero != null && (
+                  <span className="premio">Nº {p.numero} · vendido por {p.vendedor}</span>
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
       )}
-      <CompartilharRifa vendidos={vendidos} />
-      {vendidos ? <Grade vendidos={vendidos} /> : <p className="contador" aria-busy="true">Carregando…</p>}
-      <div className="rodape-publico">
-        <button type="button" ref={botao} className="secundario discreto" onClick={() => setAberto(true)}>
-          Ver ranking
-        </button>
-      </div>
-      <a href="#/comissao" className="acesso-comissao">
+      {rifa && <CompartilharRifa nome={rifa.nome} total={rifa.total} vendidos={vendidos} />}
+      {rifa && vendidos ? (
+        <Grade vendidos={vendidos} total={rifa.total} />
+      ) : (
+        <p className="contador" aria-busy="true">Carregando…</p>
+      )}
+      {rifa && (
+        <div className="rodape-publico">
+          <button type="button" ref={botao} className="secundario discreto" onClick={() => setAberto(true)}>
+            Ver ranking
+          </button>
+        </div>
+      )}
+      <a href={`#/r/${codigo}/admin`} className="acesso-comissao">
         <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false">
           <path d="M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7zm2 0h4V5a2 2 0 0 0-4 0z" fill="currentColor" />
         </svg>
-        Área da comissão
+        Área do organizador
       </a>
       <dialog
         ref={dialogo}
@@ -106,19 +144,19 @@ export default function Publica(_props: { codigo?: string }) {
           fechar()
         }}
       >
-        {aberto && (
+        {aberto && rifa && (
           <div className="modal-corpo">
             <header className="modal-topo">
               <div>
                 <h2 id="ranking-titulo">Ranking de vendedores</h2>
-                <p className="modal-sub">Quem vender mais leva R$ 50</p>
+                {primeiro && <p className="modal-sub">Quem vender mais leva {primeiro.descricao}</p>}
               </div>
               <button type="button" className="fechar" aria-label="Fechar" onClick={fechar}>
                 ×
               </button>
             </header>
             <div className="modal-ranking">
-              <Ranking linhas={ranking} />
+              <Ranking linhas={rifa.ranking ?? []} premios={premiosRanking} />
             </div>
           </div>
         )}

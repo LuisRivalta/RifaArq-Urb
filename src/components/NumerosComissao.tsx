@@ -36,10 +36,10 @@ export function NumerosComissao() {
         <button type="button" className="secundario" onClick={carregar} disabled={carregando}>
           {carregando ? 'Atualizando…' : 'Atualizar'}
         </button>
-        <CompartilharRifa vendidos={vendidos} />
+        <CompartilharRifa nome="Lote da Sorte" total={TOTAL_NUMEROS} vendidos={vendidos} />
       </div>
       {erro && <p role="alert" className="aviso">Não foi possível carregar os números.</p>}
-      {vendidos ? <Grade vendidos={vendidos} /> : !erro && <p className="contador">Carregando…</p>}
+      {vendidos ? <Grade vendidos={vendidos} total={TOTAL_NUMEROS} /> : !erro && <p className="contador">Carregando…</p>}
     </section>
   )
 }

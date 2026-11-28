@@ -1,13 +1,11 @@
-import { TOTAL_NUMEROS } from '../lib/numeros'
-
-export function Grade({ vendidos }: { vendidos: Set<number> }) {
+export function Grade({ vendidos, total }: { vendidos: Set<number>; total: number }) {
   return (
     <section aria-label="Planta dos lotes">
       <p className="contador">
-        {vendidos.size} de {TOTAL_NUMEROS} vendidos
+        {vendidos.size} de {total} vendidos
       </p>
       <ol className="grade">
-        {Array.from({ length: TOTAL_NUMEROS }, (_, i) => {
+        {Array.from({ length: total }, (_, i) => {
           const n = i + 1
           const v = vendidos.has(n)
           return (

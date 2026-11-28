@@ -13,7 +13,8 @@ const Coroa = () => (
   </svg>
 )
 
-export function Ranking({ linhas }: { linhas: Linha[] }) {
+export function Ranking({ linhas, premios = [] }: { linhas: Linha[]; premios?: { posicao: number; descricao: string }[] }) {
+  const premio = (p: number) => premios.find((x) => x.posicao === p)?.descricao
   const comVendas = linhas.filter((l) => l.quantidade > 0)
   if (comVendas.length === 0)
     return <p className="ranking-vazio">Ainda não há vendas. O primeiro a vender assume a liderança!</p>
@@ -41,7 +42,7 @@ export function Ranking({ linhas }: { linhas: Linha[] }) {
           >
             <span className="sr-only">
               {p}º lugar, {membros.map((m) => m.vendedor).join(' e ')}, {numeros(membros[0].quantidade)}
-              {p === 1 ? ', prêmio de R$ 50' : ''}
+              {premio(p) ? `, prêmio: ${premio(p)}` : ''}
             </span>
             <div aria-hidden="true" className="podio-conteudo">
               {p === 1 && <Coroa />}
@@ -53,7 +54,7 @@ export function Ranking({ linhas }: { linhas: Linha[] }) {
               </div>
               <span className="podio-nome">{membros.map((m) => m.vendedor).join(', ')}</span>
               <span className="podio-qtd">{numeros(membros[0].quantidade)}</span>
-              {p === 1 && membros[0].quantidade > 0 && <span className="podio-premio">Prêmio R$ 50</span>}
+              {premio(p) && <span className="podio-premio">Prêmio: {premio(p)}</span>}
               <span className="podio-base">{p}º</span>
             </div>
           </li>
@@ -68,7 +69,10 @@ export function Ranking({ linhas }: { linhas: Linha[] }) {
                 <span className="ranking-pos">{l.pos}º</span>
                 <span className="avatar" aria-hidden="true">{iniciais(l.vendedor)}</span>
                 <span className="ranking-nome">{l.vendedor}</span>
-                <span className="ranking-qtd">{numeros(l.quantidade)}</span>
+                <span className="ranking-qtd">
+                  {numeros(l.quantidade)}
+                  {premio(l.pos) && <span className="premio">{premio(l.pos)}</span>}
+                </span>
                 <span className="ranking-barra" aria-hidden="true">
                   <span
                     data-testid="barra"
