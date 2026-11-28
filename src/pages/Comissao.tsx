@@ -7,6 +7,8 @@ import { Vendedores } from '../components/Vendedores'
 import { RankingComissao } from '../components/RankingComissao'
 import { Sorteio } from '../components/Sorteio'
 import { NumerosComissao } from '../components/NumerosComissao'
+import { ConfiguracoesRifa } from '../components/ConfiguracoesRifa'
+import { ColaboradoresRifa } from '../components/ColaboradoresRifa'
 
 const ABAS = ['Registrar', 'Números', 'Vendas', 'Ranking', 'Vendedores', 'Sorteio'] as const
 const ABAS_DONO = ['Configurações', 'Colaboradores'] as const
@@ -121,7 +123,10 @@ export default function Comissao({ codigo = '' }: { codigo?: string }) {
         {aba === 'Ranking' && <RankingComissao rifaId={rifa.id} />}
         {aba === 'Vendedores' && <Vendedores rifaId={rifa.id} vendedores={vendedores} onMudou={carregarVendedores} />}
         {aba === 'Sorteio' && <Sorteio rifaId={rifa.id} dono={rifa.papel === 'dono'} onSorteou={carregarRifa} />}
-        {(aba === 'Configurações' || aba === 'Colaboradores') && <p className="vazio-texto">Em breve</p>}
+        {aba === 'Configurações' && (
+          <ConfiguracoesRifa rifaId={rifa.id} codigo={rifa.codigo} nome={rifa.nome} total={rifa.total} onMudou={carregarRifa} />
+        )}
+        {aba === 'Colaboradores' && <ColaboradoresRifa rifaId={rifa.id} />}
       </div>
     </main>
   )

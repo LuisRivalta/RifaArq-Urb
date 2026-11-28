@@ -58,12 +58,13 @@ describe('Comissao', () => {
     expect(screen.getByRole('link', { name: '← Minhas rifas' })).toHaveAttribute('href', '#/painel')
   })
 
-  it('dono vê abas Configurações e Colaboradores (em breve)', async () => {
+  it('dono vê abas Configurações e Colaboradores', async () => {
     m.rifas = [rifa('dono')]
     render(<Comissao codigo="natal-abc" />)
     await userEvent.click(await screen.findByRole('tab', { name: 'Configurações' }))
-    expect(screen.getByText('Em breve')).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'Colaboradores' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Dados da rifa' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('tab', { name: 'Colaboradores' }))
+    expect(screen.getByRole('heading', { name: 'Adicionar colaborador' })).toBeInTheDocument()
   })
 
   it('quem não é membro vê aviso e link para o painel', async () => {
