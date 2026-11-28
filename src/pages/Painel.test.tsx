@@ -37,7 +37,7 @@ describe('Painel', () => {
     Object.defineProperty(navigator, 'share', { value: share, configurable: true })
     window.location.hash = '#/painel'
     render(<Painel />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Compartilhar link da rifa' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Compartilhar link da rifa Rifa de Natal' }))
     expect(share).toHaveBeenCalledWith({
       title: 'Rifa de Natal',
       text: 'Confira a rifa Rifa de Natal',
@@ -51,9 +51,31 @@ describe('Painel', () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
     render(<Painel />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Compartilhar link da rifa' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Compartilhar link da rifa Rifa de Natal' }))
     expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/#\/r\/natal-abc$/))
     expect(await screen.findByText('Link copiado')).toBeInTheDocument()
+  })
+  it('aviso some sozinho', async () => {
+    rpc.mockResolvedValue({ data: [rifa], error: null })
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true })
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn().mockResolvedValue(undefined) }, configurable: true })
+    render(<Painel />)
+    await userEvent.click(await screen.findByRole('button', { name: /Compartilhar/ }))
+    expect(await screen.findByText('Link copiado')).toBeInTheDocument()
+    await vi.waitFor(() => expect(screen.queryByText('Link copiado')).toBeNull(), { timeout: 4000 })
+  })
+  it('falha de share e cópia cai no prompt, AbortError não', async () => {
+    rpc.mockResolvedValue({ data: [rifa], error: null })
+    const prompt = vi.spyOn(window, 'prompt').mockReturnValue(null)
+    Object.defineProperty(navigator, 'share', { value: vi.fn().mockRejectedValue(new Error('x')), configurable: true })
+    render(<Painel />)
+    const btn = await screen.findByRole('button', { name: /Compartilhar/ })
+    await userEvent.click(btn)
+    expect(prompt).toHaveBeenCalledWith('Copie o link da rifa:', expect.stringMatching(/#\/r\/natal-abc$/))
+    prompt.mockClear()
+    Object.defineProperty(navigator, 'share', { value: vi.fn().mockRejectedValue(new DOMException('x', 'AbortError')), configurable: true })
+    await userEvent.click(btn)
+    expect(prompt).not.toHaveBeenCalled()
   })
   it('rifa de superadmin mostra o selo', async () => {
     rpc.mockResolvedValue({

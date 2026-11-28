@@ -18,12 +18,13 @@ function Compartilhar({ r, onCopiado }: { r: Rifa; onCopiado: (id: string) => vo
         await navigator.clipboard.writeText(url)
         onCopiado(r.id)
       }
-    } catch {
-      // AbortError (usuário cancelou) ou sem permissão de cópia: silencioso.
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') return // usuário cancelou
+      window.prompt('Copie o link da rifa:', url)
     }
   }
   return (
-    <button type="button" className="rifa-card-share" aria-label="Compartilhar link da rifa" onClick={compartilhar}>
+    <button type="button" className="rifa-card-share" aria-label={`Compartilhar link da rifa ${r.nome}`} onClick={compartilhar}>
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
         <path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4" />
@@ -53,6 +54,12 @@ export default function Painel() {
       else setRifas((data as Rifa[] | null) ?? [])
     })
   }, [sessao])
+
+  useEffect(() => {
+    if (!copiado) return
+    const t = setTimeout(() => setCopiado(''), 2500)
+    return () => clearTimeout(t)
+  }, [copiado])
 
   if (!sessao) return null
 
