@@ -55,6 +55,15 @@ describe('ColaboradoresRifa', () => {
     expect(await screen.findByText('Convite guardado. Peça para a pessoa criar a conta com este e-mail.')).toBeInTheDocument()
   })
 
+  it('convidar quem já é membro não chama o banco', async () => {
+    render(<ColaboradoresRifa rifaId="r1" />)
+    await screen.findByText('dona@x.com · dono')
+    await userEvent.type(screen.getByLabelText('E-mail'), 'Dona@x.com')
+    await userEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Essa pessoa já faz parte da rifa.')
+    expect(m.rpc).not.toHaveBeenCalledWith('convidar_colaborador', expect.anything())
+  })
+
   it('remover pede confirmação', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
     render(<ColaboradoresRifa rifaId="r1" />)

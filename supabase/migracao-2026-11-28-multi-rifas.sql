@@ -569,6 +569,71 @@ begin
 end;
 $$;
 
+-- Grava a lista de prêmios (em ordem) numa transação, respeitando proteger_premio:
+-- sorteados ficam no topo e não mudam de ordem; os demais vão para depois do maior sorteado.
+create or replace function public.salvar_premios(p_rifa uuid, p_premios jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  v_base int;
+  v_item jsonb;
+  v_i int := 0;
+begin
+  perform public.exigir_dono(p_rifa);
+  if p_premios is null or jsonb_typeof(p_premios) <> 'array' then raise exception 'Lista de prêmios inválida.'; end if;
+  if exists (select 1 from jsonb_array_elements(p_premios) e where btrim(coalesce(e->>'descricao', '')) = '') then
+    raise exception 'Preencha a descrição de todos os prêmios.';
+  end if;
+  perform 1 from public.rifas where id = p_rifa for update;
+  if exists (select 1 from public.premios p join public.sorteios s on s.premio_id = p.id
+              where p.rifa_id = p_rifa
+                and not exists (select 1 from jsonb_array_elements(p_premios) e where (e->>'id')::bigint = p.id)) then
+    raise exception 'Prêmio já sorteado não pode ser removido.';
+  end if;
+
+  delete from public.premios p
+   where p.rifa_id = p_rifa
+     and not exists (select 1 from jsonb_array_elements(p_premios) e where (e->>'id')::bigint = p.id);
+
+  select coalesce(max(p.ordem), 0) into v_base
+    from public.premios p join public.sorteios s on s.premio_id = p.id where p.rifa_id = p_rifa;
+
+  update public.premios p set ordem = 100000 + p.ordem
+   where p.rifa_id = p_rifa and not exists (select 1 from public.sorteios s where s.premio_id = p.id);
+
+  for v_item in select value from jsonb_array_elements(p_premios) with ordinality order by ordinality loop
+    if v_item->>'id' is not null
+       and exists (select 1 from public.sorteios s where s.premio_id = (v_item->>'id')::bigint) then
+      update public.premios set descricao = btrim(v_item->>'descricao')
+       where id = (v_item->>'id')::bigint and rifa_id = p_rifa;
+    else
+      v_i := v_i + 1;
+      if v_item->>'id' is not null then
+        update public.premios set ordem = v_base + v_i, descricao = btrim(v_item->>'descricao')
+         where id = (v_item->>'id')::bigint and rifa_id = p_rifa;
+        if not found then raise exception 'Prêmio não encontrado nesta rifa.'; end if;
+      else
+        insert into public.premios (rifa_id, ordem, descricao) values (p_rifa, v_base + v_i, btrim(v_item->>'descricao'));
+      end if;
+    end if;
+  end loop;
+end;
+$$;
+
+-- Premiação do ranking: posição = índice + 1; lista vazia = sem premiação.
+create or replace function public.salvar_premiacao(p_rifa uuid, p_itens jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.exigir_dono(p_rifa);
+  if p_itens is null or jsonb_typeof(p_itens) <> 'array' then raise exception 'Lista de premiação inválida.'; end if;
+  if exists (select 1 from jsonb_array_elements_text(p_itens) d where btrim(d) = '') then
+    raise exception 'Preencha a descrição de todas as posições.';
+  end if;
+  insert into public.premios_ranking (rifa_id, posicao, descricao)
+    select p_rifa, ordinality, btrim(value) from jsonb_array_elements_text(p_itens) with ordinality
+  on conflict (rifa_id, posicao) do update set descricao = excluded.descricao;
+  delete from public.premios_ranking where rifa_id = p_rifa and posicao > jsonb_array_length(p_itens);
+end;
+$$;
 -- ============================================================ grants
 
 -- O Supabase concede tudo a anon/authenticated por padrão: fechar e abrir só o necessário.
@@ -589,7 +654,8 @@ revoke all on function
   public.registrar_venda(uuid, int[], bigint, text, text, text), public.desfazer_venda(bigint),
   public.sortear_proximo(uuid), public.convidar_colaborador(uuid, text),
   public.remover_colaborador(uuid, uuid), public.cancelar_convite(uuid, text),
-  public.aceitar_convites(), public.membros_rifa(uuid)
+  public.aceitar_convites(), public.membros_rifa(uuid),
+  public.salvar_premios(uuid, jsonb), public.salvar_premiacao(uuid, jsonb)
   from public, anon, authenticated;
 grant execute on function
   public.eh_membro(uuid), public.eh_dono(uuid), public.comprovante_permitido(text),
@@ -598,7 +664,8 @@ grant execute on function
   public.registrar_venda(uuid, int[], bigint, text, text, text), public.desfazer_venda(bigint),
   public.sortear_proximo(uuid), public.convidar_colaborador(uuid, text),
   public.remover_colaborador(uuid, uuid), public.cancelar_convite(uuid, text),
-  public.aceitar_convites(), public.membros_rifa(uuid)
+  public.aceitar_convites(), public.membros_rifa(uuid),
+  public.salvar_premios(uuid, jsonb), public.salvar_premiacao(uuid, jsonb)
   to authenticated;
 grant execute on function public.rifa_publica(text) to anon;
 

@@ -73,6 +73,12 @@ begin
   ok := false;
   begin insert into premios (rifa_id, ordem, descricao) values (r, 1, 'P'); ok := true; exception when others then null; end;
   assert not ok, 'colaborador não deveria cadastrar prêmio';
+  msg := null;
+  begin perform salvar_premios(r, '[{"descricao":"P"}]'); exception when others then msg := sqlerrm; end;
+  assert msg = 'Só o dono da rifa pode fazer isso.', 'colaborador salvou prêmios: ' || coalesce(msg, 'sem erro');
+  msg := null;
+  begin perform salvar_premiacao(r, '["R$ 1"]'); exception when others then msg := sqlerrm; end;
+  assert msg = 'Só o dono da rifa pode fazer isso.', 'colaborador salvou premiação: ' || coalesce(msg, 'sem erro');
   ok := false;
   begin update rifas set nome = 'Hack' where id = r; ok := true; exception when others then null; end;
   assert not ok, 'update direto em rifas deveria falhar';
@@ -191,6 +197,24 @@ begin
   begin insert into premios (rifa_id, ordem, descricao) values (r, 1, 'Antes'); exception when others then msg := sqlerrm; end;
   assert msg is not null, 'prêmio novo antes dos sorteados';
   insert into premios (rifa_id, ordem, descricao) values (r, 3, 'Extra'); -- depois dos sorteados: ok
+  -- salvar_premios: sorteados ficam, novo entra antes do Extra, tudo numa chamada
+  perform salvar_premios(r, (select jsonb_agg(x order by o) from (
+      select jsonb_build_object('id', id, 'descricao', descricao) x, ordem o from premios where rifa_id = r and ordem <= 2
+      union all select jsonb_build_object('descricao', 'Novo'), 3
+      union all select jsonb_build_object('id', id, 'descricao', 'Extra 2'), 4 from premios where rifa_id = r and ordem = 3) t));
+  assert (select string_agg(descricao, ',' order by ordem) from premios where rifa_id = r) = 'Cesta grande,Vinho,Novo,Extra 2',
+    'salvar_premios: ' || (select string_agg(ordem || descricao, ',' order by ordem) from premios where rifa_id = r);
+  msg := null;
+  begin perform salvar_premios(r, '[{"descricao":"Só novo"}]'); exception when others then msg := sqlerrm; end;
+  assert msg = 'Prêmio já sorteado não pode ser removido.', 'sorteado faltando: ' || coalesce(msg, 'sem erro');
+  assert (select count(*) from premios where rifa_id = r) = 4, 'erro deveria desfazer tudo';
+
+  -- salvar_premiacao: upsert por posição e apaga as de cima
+  perform salvar_premiacao(r, '["R$ 50","R$ 20","R$ 10"]');
+  perform salvar_premiacao(r, '["R$ 60","R$ 20"]');
+  assert (select string_agg(posicao || ':' || descricao, ',' order by posicao) from premios_ranking where rifa_id = r) = '1:R$ 60,2:R$ 20', 'premiação';
+  perform salvar_premiacao(r, '[]');
+  assert (select count(*) from premios_ranking where rifa_id = r) = 0, 'sem premiação';
   j := rifa_publica(cod);
   assert (j->'premios'->0->>'numero') is not null and j::text not like '%comprador%', 'ganhadores na pública';
 

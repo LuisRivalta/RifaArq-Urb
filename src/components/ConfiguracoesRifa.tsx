@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 
-type Item = { id?: number; ordem?: number; descricao: string; sorteado: boolean }
+type Item = { id?: number; descricao: string; sorteado: boolean }
 type Props = { rifaId: string; codigo: string; nome: string; total: number; onMudou: () => void }
 
 export function ConfiguracoesRifa({ rifaId, codigo, nome, total, onMudou }: Props) {
@@ -10,7 +10,7 @@ export function ConfiguracoesRifa({ rifaId, codigo, nome, total, onMudou }: Prop
   const [msgDados, setMsgDados] = useState<{ ok: boolean; texto: string } | null>(null)
 
   const [premios, setPremios] = useState<Item[]>([])
-  const [originais, setOriginais] = useState<Item[]>([])
+  const [carregado, setCarregado] = useState(false)
   const [msgPremios, setMsgPremios] = useState<{ ok: boolean; texto: string } | null>(null)
 
   const [semRanking, setSemRanking] = useState(true)
@@ -31,16 +31,16 @@ export function ConfiguracoesRifa({ rifaId, codigo, nome, total, onMudou }: Prop
       supabase.from('premios_ranking').select('posicao, descricao').eq('rifa_id', rifaId).order('posicao'),
     ])
     const falha = p.error ?? s.error ?? r.error
+    setCarregado(false)
     if (falha) return setMsgPremios({ ok: false, texto: 'Não foi possível carregar: ' + falha.message })
     const sorteados = new Set(((s.data as { premio_id: number }[] | null) ?? []).map((x) => x.premio_id))
     const itens = ((p.data as { id: number; ordem: number; descricao: string }[] | null) ?? []).map((x) => ({
       id: x.id,
-      ordem: x.ordem,
       descricao: x.descricao,
       sorteado: sorteados.has(x.id),
     }))
     setPremios(itens)
-    setOriginais(itens)
+    setCarregado(true)
     const rk = ((r.data as { descricao: string }[] | null) ?? []).map((x) => x.descricao)
     setRanking(rk)
     setSemRanking(rk.length === 0)
@@ -64,48 +64,20 @@ export function ConfiguracoesRifa({ rifaId, codigo, nome, total, onMudou }: Prop
     setPremios(n)
   }
 
-  // Sorteados ficam sempre no topo e não mudam de ordem; os demais são renumerados depois deles
-  // em duas fases (ordem provisória alta, depois a final) para não esbarrar no unique(rifa_id, ordem).
+  // Tudo numa transação no banco (salvar_premios / salvar_premiacao).
   async function salvarPremios() {
     if (premios.some((p) => !p.descricao.trim())) return setMsgPremios({ ok: false, texto: 'Preencha a descrição de todos os prêmios.' })
-    const sorteados = premios.filter((p) => p.sorteado)
-    const livres = premios.filter((p) => !p.sorteado)
-    const ids = new Set(premios.map((p) => p.id))
-    const removidos = originais.filter((o) => !ids.has(o.id))
-    const base = Math.max(0, ...sorteados.map((p) => p.ordem ?? 0))
-    const passos: (() => PromiseLike<{ error: { message: string } | null }>)[] = [
-      ...removidos.map((o) => () => supabase.from('premios').delete().eq('id', o.id!)),
-      ...sorteados.map((p) => () => supabase.from('premios').update({ descricao: p.descricao.trim() }).eq('id', p.id!)),
-      ...livres.filter((p) => p.id).map((p, i) => () => supabase.from('premios').update({ ordem: 100000 + i }).eq('id', p.id!)),
-      ...livres.map((p, i) => () =>
-        p.id
-          ? supabase.from('premios').update({ ordem: base + i + 1, descricao: p.descricao.trim() }).eq('id', p.id)
-          : supabase.from('premios').insert({ rifa_id: rifaId, ordem: base + i + 1, descricao: p.descricao.trim() }),
-      ),
-    ]
-    for (const passo of passos) {
-      const { error } = await passo()
-      if (error) {
-        setMsgPremios({ ok: false, texto: error.message })
-        return carregar()
-      }
-    }
-    setMsgPremios({ ok: true, texto: 'Prêmios salvos.' })
+    const lista = premios.map((p) => (p.id ? { id: p.id, descricao: p.descricao.trim() } : { descricao: p.descricao.trim() }))
+    const { error } = await supabase.rpc('salvar_premios', { p_rifa: rifaId, p_premios: lista })
+    setMsgPremios(error ? { ok: false, texto: error.message } : { ok: true, texto: 'Prêmios salvos.' })
     carregar()
   }
 
   async function salvarRanking() {
-    const lista = semRanking ? [] : ranking
-    if (lista.some((d) => !d.trim())) return setMsgRanking({ ok: false, texto: 'Preencha a descrição de todas as posições.' })
-    const del = await supabase.from('premios_ranking').delete().eq('rifa_id', rifaId)
-    if (del.error) return setMsgRanking({ ok: false, texto: del.error.message })
-    if (lista.length) {
-      const ins = await supabase
-        .from('premios_ranking')
-        .insert(lista.map((d, i) => ({ rifa_id: rifaId, posicao: i + 1, descricao: d.trim() })))
-      if (ins.error) return setMsgRanking({ ok: false, texto: ins.error.message })
-    }
-    setMsgRanking({ ok: true, texto: 'Premiação do ranking salva.' })
+    const lista = semRanking ? [] : ranking.map((d) => d.trim())
+    if (lista.some((d) => !d)) return setMsgRanking({ ok: false, texto: 'Preencha a descrição de todas as posições.' })
+    const { error } = await supabase.rpc('salvar_premiacao', { p_rifa: rifaId, p_itens: lista })
+    setMsgRanking(error ? { ok: false, texto: error.message } : { ok: true, texto: 'Premiação do ranking salva.' })
     carregar()
   }
 
@@ -120,7 +92,7 @@ export function ConfiguracoesRifa({ rifaId, codigo, nome, total, onMudou }: Prop
 
   async function excluir(e: FormEvent) {
     e.preventDefault()
-    if (confirmacao !== nome) return
+    if (confirmacao.trim() !== nome) return
     setExcluindo(true)
     const { data, error } = await supabase.rpc('excluir_rifa', { p_rifa: rifaId, p_confirmacao: confirmacao })
     if (error) {
@@ -180,7 +152,7 @@ export function ConfiguracoesRifa({ rifaId, codigo, nome, total, onMudou }: Prop
         </ol>
         <div><button type="button" className="secundario" onClick={() => setPremios([...premios, { descricao: '', sorteado: false }])}>Adicionar prêmio</button></div>
         <Msg m={msgPremios} />
-        <div><button type="button" className="primario" onClick={salvarPremios}>Salvar prêmios</button></div>
+        <div><button type="button" className="primario" disabled={!carregado} onClick={salvarPremios}>Salvar prêmios</button></div>
       </div>
 
       <div className="bloco">
@@ -209,7 +181,7 @@ export function ConfiguracoesRifa({ rifaId, codigo, nome, total, onMudou }: Prop
           </>
         )}
         <Msg m={msgRanking} />
-        <div><button type="button" className="primario" onClick={salvarRanking}>Salvar premiação</button></div>
+        <div><button type="button" className="primario" disabled={!carregado} onClick={salvarRanking}>Salvar premiação</button></div>
       </div>
 
       <div className="bloco">
@@ -229,7 +201,7 @@ export function ConfiguracoesRifa({ rifaId, codigo, nome, total, onMudou }: Prop
         </label>
         {msgExcluir && <p role="alert" className="aviso">{msgExcluir}</p>}
         <div>
-          <button type="submit" className="secundario" disabled={confirmacao !== nome || excluindo}>Excluir rifa</button>
+          <button type="submit" className="secundario" disabled={confirmacao.trim() !== nome || excluindo}>Excluir rifa</button>
         </div>
       </form>
     </section>

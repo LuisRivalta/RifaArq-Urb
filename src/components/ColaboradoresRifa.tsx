@@ -34,6 +34,8 @@ export function ColaboradoresRifa({ rifaId }: { rifaId: string }) {
     e.preventDefault()
     const v = email.trim()
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return setMsg({ ok: false, texto: 'Informe um e-mail válido.' })
+    if (membros.some((m) => m.email.toLowerCase() === v.toLowerCase()))
+      return setMsg({ ok: false, texto: 'Essa pessoa já faz parte da rifa.' })
     const { data, error } = await supabase.rpc('convidar_colaborador', { p_rifa: rifaId, p_email: v })
     if (error) return setMsg({ ok: false, texto: error.message })
     setEmail('')

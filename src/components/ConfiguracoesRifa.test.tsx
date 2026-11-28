@@ -63,6 +63,7 @@ describe('ConfiguracoesRifa', () => {
   })
 
   it('prêmios: adicionar, editar, remover e mover; sorteado travado', async () => {
+    m.rpc.mockResolvedValue({ error: null })
     m.dados = {
       premios: [
         { id: 1, ordem: 1, descricao: 'Bicicleta' },
@@ -85,46 +86,46 @@ describe('ConfiguracoesRifa', () => {
     await userEvent.type(screen.getByLabelText('3º prêmio'), 'Panetone')
     await userEvent.click(screen.getByRole('button', { name: 'Salvar prêmios' }))
 
+    expect(m.rpc).toHaveBeenCalledWith('salvar_premios', {
+      p_rifa: 'r1',
+      p_premios: [{ id: 1, descricao: 'Bicicleta aro 29' }, { id: 3, descricao: 'Vale' }, { descricao: 'Panetone' }],
+    })
     expect(await screen.findByText('Prêmios salvos.')).toBeInTheDocument()
-    expect(escritas()).toEqual([
-      ['premios', 'delete', undefined, 'id', 2],
-      ['premios', 'update', { descricao: 'Bicicleta aro 29' }, 'id', 1],
-      ['premios', 'update', { ordem: 100000 }, 'id', 3],
-      ['premios', 'update', { ordem: 2, descricao: 'Vale' }, 'id', 3],
-      ['premios', 'insert', { rifa_id: 'r1', ordem: 3, descricao: 'Panetone' }],
-    ])
+    expect(escritas()).toEqual([])
   })
 
+  it('falha ao carregar desabilita os botões de salvar', async () => {
+    m.erroEm = (c) => (c.t === 'premios_ranking' ? 'fora do ar' : null)
+    render(<ConfiguracoesRifa {...props} />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('fora do ar')
+    expect(screen.getByRole('button', { name: 'Salvar prêmios' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Salvar premiação' })).toBeDisabled()
+  })
   it('prêmios: erro do banco interrompe e aparece', async () => {
     m.dados = { premios: [{ id: 1, ordem: 1, descricao: 'Bicicleta' }] }
-    m.erroEm = (c) => (c.op === 'delete' ? 'Prêmio já sorteado não pode ser apagado nem reordenado.' : null)
+    m.rpc.mockResolvedValue({ error: { message: 'Prêmio já sorteado não pode ser removido.' } })
     render(<ConfiguracoesRifa {...props} />)
     await userEvent.click(await screen.findByRole('button', { name: 'Remover 1º prêmio' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Salvar prêmios' })).toBeEnabled())
     await userEvent.click(screen.getByRole('button', { name: 'Salvar prêmios' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('não pode ser apagado')
+    expect(await screen.findByRole('alert')).toHaveTextContent('não pode ser removido')
   })
 
   it('premiação do ranking: substitui as linhas ou deixa sem premiação', async () => {
     m.dados = { premios_ranking: [{ posicao: 1, descricao: 'R$ 50' }] }
+    m.rpc.mockResolvedValue({ error: null })
     render(<ConfiguracoesRifa {...props} />)
     expect(await screen.findByDisplayValue('R$ 50')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Adicionar posição' }))
     await userEvent.type(screen.getByLabelText('2º lugar'), 'R$ 20')
     await userEvent.click(screen.getByRole('button', { name: 'Salvar premiação' }))
     expect(await screen.findByText('Premiação do ranking salva.')).toBeInTheDocument()
-    expect(escritas()).toEqual([
-      ['premios_ranking', 'delete', undefined, 'rifa_id', 'r1'],
-      ['premios_ranking', 'insert', [
-        { rifa_id: 'r1', posicao: 1, descricao: 'R$ 50' },
-        { rifa_id: 'r1', posicao: 2, descricao: 'R$ 20' },
-      ]],
-    ])
-    m.chamadas = []
+    expect(m.rpc).toHaveBeenLastCalledWith('salvar_premiacao', { p_rifa: 'r1', p_itens: ['R$ 50', 'R$ 20'] })
     await userEvent.click(screen.getByLabelText(/Sem premiação/))
     await userEvent.click(screen.getByRole('button', { name: 'Salvar premiação' }))
-    await waitFor(() => expect(escritas()).toEqual([['premios_ranking', 'delete', undefined, 'rifa_id', 'r1']]))
+    await waitFor(() => expect(m.rpc).toHaveBeenLastCalledWith('salvar_premiacao', { p_rifa: 'r1', p_itens: [] }))
+    expect(escritas()).toEqual([])
   })
-
   it('excluir exige o nome exato, apaga comprovantes e vai ao painel', async () => {
     m.rpc.mockResolvedValue({ data: ['r1/a.png', 'r1/b.pdf'], error: null })
     m.remove.mockResolvedValue({ data: [{}], error: null })
@@ -135,9 +136,9 @@ describe('ConfiguracoesRifa', () => {
     await userEvent.type(campo, 'Rifa de natal')
     expect(botao).toBeDisabled()
     await userEvent.clear(campo)
-    await userEvent.type(campo, 'Rifa de Natal')
+    await userEvent.type(campo, 'Rifa de Natal ')
     await userEvent.click(botao)
-    expect(m.rpc).toHaveBeenCalledWith('excluir_rifa', { p_rifa: 'r1', p_confirmacao: 'Rifa de Natal' })
+    expect(m.rpc).toHaveBeenCalledWith('excluir_rifa', { p_rifa: 'r1', p_confirmacao: 'Rifa de Natal ' })
     await waitFor(() => expect(window.location.hash).toBe('#/painel'))
     expect(m.remove).toHaveBeenCalledWith(['r1/a.png', 'r1/b.pdf'])
     expect(alerta.mock.calls[0][0]).toMatch(/1 comprovante/)
