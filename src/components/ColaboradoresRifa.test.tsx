@@ -41,31 +41,31 @@ describe('ColaboradoresRifa', () => {
     expect(screen.getByText(/Dica: peça para a pessoa criar a conta antes/)).toBeInTheDocument()
   })
 
-  it('convidar: e-mail inválido, adicionado e convite guardado', async () => {
+  it('convidar: celular inválido, adicionado e convite guardado', async () => {
     render(<ColaboradoresRifa rifaId="r1" />)
-    const campo = screen.getByLabelText('E-mail')
+    const campo = screen.getByLabelText('Celular')
     await userEvent.type(campo, 'sem-arroba')
     await userEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Informe um e-mail válido.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Informe um celular com DDD.')
     expect(m.rpc).not.toHaveBeenCalledWith('convidar_colaborador', expect.anything())
 
     m.rpc.mockImplementationOnce(() => Promise.resolve({ data: 'adicionado', error: null }))
     await userEvent.clear(campo)
-    await userEvent.type(campo, 'ana@x.com')
+    await userEvent.type(campo, '(11) 98888-7777')
     await userEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
-    expect(m.rpc).toHaveBeenCalledWith('convidar_colaborador', { p_rifa: 'r1', p_email: 'ana@x.com' })
+    expect(m.rpc).toHaveBeenCalledWith('convidar_colaborador', { p_rifa: 'r1', p_email: '5511988887777@tel.lotedasorte.app' })
     expect(await screen.findByText('Adicionado(a) à rifa.')).toBeInTheDocument()
 
     m.rpc.mockImplementationOnce(() => Promise.resolve({ data: 'convidado', error: null }))
     await userEvent.type(campo, 'bia@x.com')
     await userEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
-    expect(await screen.findByText('Convite guardado. Peça para a pessoa criar a conta com este e-mail.')).toBeInTheDocument()
+    expect(await screen.findByText('Convite guardado. Peça para a pessoa criar a conta com este celular.')).toBeInTheDocument()
   })
 
   it('convidar quem já é membro não chama o banco', async () => {
     render(<ColaboradoresRifa rifaId="r1" />)
     await screen.findByText('dona@x.com · dono')
-    await userEvent.type(screen.getByLabelText('E-mail'), 'Dona@x.com')
+    await userEvent.type(screen.getByLabelText('Celular'), 'Dona@x.com')
     await userEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Essa pessoa já faz parte da rifa.')
     expect(m.rpc).not.toHaveBeenCalledWith('convidar_colaborador', expect.anything())

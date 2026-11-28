@@ -15,10 +15,10 @@ describe('Entrar', () => {
   it('entra, aceita convites e vai para o painel', async () => {
     window.location.hash = '#/entrar'
     render(<Entrar />)
-    await userEvent.type(screen.getByLabelText('E-mail'), 'a@b.com')
+    await userEvent.type(screen.getByLabelText('Celular'), '11998765432')
     await userEvent.type(screen.getByLabelText('Senha'), '123456')
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
-    expect(signIn).toHaveBeenCalledWith({ email: 'a@b.com', password: '123456' })
+    expect(signIn).toHaveBeenCalledWith({ email: '5511998765432@tel.lotedasorte.app', password: '123456' })
     await vi.waitFor(() => expect(window.location.hash).toBe('#/painel'))
     expect(rpc).toHaveBeenCalledWith('aceitar_convites')
   })
@@ -26,29 +26,29 @@ describe('Entrar', () => {
     window.location.hash = '#/entrar?voltar=' + encodeURIComponent('#/r/abc/admin')
     render(<Entrar />)
     await userEvent.click(screen.getByRole('tab', { name: 'Criar conta' }))
-    await userEvent.type(screen.getByLabelText('E-mail'), 'a@b.com')
+    await userEvent.type(screen.getByLabelText('Celular'), '11998765432')
     await userEvent.type(screen.getByLabelText('Senha'), '123456')
     await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }))
-    expect(signUp).toHaveBeenCalledWith({ email: 'a@b.com', password: '123456' })
+    expect(signUp).toHaveBeenCalledWith({ email: '5511998765432@tel.lotedasorte.app', password: '123456' })
     await vi.waitFor(() => expect(window.location.hash).toBe('#/r/abc/admin'))
     expect(rpc).toHaveBeenCalledWith('aceitar_convites')
   })
-  it('conta criada sem sessão pede confirmação do e-mail', async () => {
+  it('conta criada sem sessão avisa para entrar', async () => {
     signUp.mockResolvedValueOnce({ data: { session: null }, error: null } as never)
     window.location.hash = '#/entrar'
     render(<Entrar />)
     await userEvent.click(screen.getByRole('tab', { name: 'Criar conta' }))
-    await userEvent.type(screen.getByLabelText('E-mail'), 'a@b.com')
+    await userEvent.type(screen.getByLabelText('Celular'), '11998765432')
     await userEvent.type(screen.getByLabelText('Senha'), '123456')
     await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Conta criada. Confirme o e-mail e entre.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Conta criada. Agora é só entrar.')
     expect(window.location.hash).toBe('#/entrar')
   })
   it('falha de rede libera o botão e mostra erro', async () => {
     signIn.mockRejectedValueOnce(new Error('rede'))
     window.location.hash = '#/entrar'
     render(<Entrar />)
-    await userEvent.type(screen.getByLabelText('E-mail'), 'a@b.com')
+    await userEvent.type(screen.getByLabelText('Celular'), '11998765432')
     await userEvent.type(screen.getByLabelText('Senha'), '123456')
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
     expect(await screen.findByRole('alert')).toBeInTheDocument()

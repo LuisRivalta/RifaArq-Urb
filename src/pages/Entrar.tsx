@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
+import { paraLogin } from '../lib/telefone'
 
 function destino() {
   const voltar = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('voltar')
@@ -9,7 +10,7 @@ function destino() {
 
 export default function Entrar() {
   const [modo, setModo] = useState<'entrar' | 'criar'>('entrar')
-  const [email, setEmail] = useState('')
+  const [celular, setCelular] = useState('')
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -17,20 +18,22 @@ export default function Entrar() {
   async function enviar(e: FormEvent) {
     e.preventDefault()
     setErro('')
+    const email = paraLogin(celular)
+    if (!email) return setErro('Informe um celular com DDD.')
     setEnviando(true)
     try {
       const { data, error } =
         modo === 'entrar'
           ? await supabase.auth.signInWithPassword({ email, password: senha })
           : await supabase.auth.signUp({ email, password: senha })
-      if (!error && !data.session && modo === 'criar') return setErro('Conta criada. Confirme o e-mail e entre.')
+      if (!error && !data.session && modo === 'criar') return setErro('Conta criada. Agora é só entrar.')
       if (error || !data.session)
         return setErro(
           modo === 'entrar'
-            ? 'E-mail ou senha incorretos.'
+            ? 'Celular ou senha incorretos.'
             : error?.message.includes('registered')
-              ? 'Este e-mail já tem conta. Use a aba Entrar.'
-              : 'Não foi possível criar a conta. Confira o e-mail e use uma senha de pelo menos 6 caracteres.',
+              ? 'Este celular já tem conta. Use a aba Entrar.'
+              : 'Não foi possível criar a conta. Use uma senha de pelo menos 6 caracteres.',
         )
       await supabase.rpc('aceitar_convites')
       window.location.hash = destino()
@@ -55,8 +58,16 @@ export default function Entrar() {
           </button>
         </div>
         <label>
-          E-mail
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          Celular
+          <input
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            placeholder="(11) 99999-9999"
+            value={celular}
+            onChange={(e) => setCelular(e.target.value)}
+            required
+          />
         </label>
         <label>
           Senha

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
+import { paraLogin, mostrar } from '../lib/telefone'
 
 type Membro = { user_id: string; email: string; papel: string; pode_aprovar?: boolean }
 type Pedido = { user_id: string; email: string }
@@ -174,8 +175,8 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
 
   async function convidar(e: FormEvent) {
     e.preventDefault()
-    const v = email.trim()
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return setMsg({ ok: false, texto: 'Informe um e-mail válido.' })
+    const v = paraLogin(email)
+    if (!v) return setMsg({ ok: false, texto: 'Informe um celular com DDD.' })
     if (membros.some((m) => m.email.toLowerCase() === v.toLowerCase()))
       return setMsg({ ok: false, texto: 'Essa pessoa já faz parte da rifa.' })
     const { data, error } = await supabase.rpc('convidar_colaborador', { p_rifa: rifaId, p_email: v })
@@ -183,7 +184,7 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
     setEmail('')
     setMsg({
       ok: true,
-      texto: data === 'adicionado' ? 'Adicionado(a) à rifa.' : 'Convite guardado. Peça para a pessoa criar a conta com este e-mail.',
+      texto: data === 'adicionado' ? 'Adicionado(a) à rifa.' : 'Convite guardado. Peça para a pessoa criar a conta com este celular.',
     })
     carregar()
   }
@@ -199,9 +200,9 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
       <ul className="lista" aria-label="Pedidos pendentes">
         {pedidos.map((p) => (
           <li key={p.user_id} className="topo">
-            <span className="email-linha" title={p.email}>{p.email}</span>
+            <span className="email-linha" title={mostrar(p.email)}>{mostrar(p.email)}</span>
             <span className="topo-acoes">
-              <button className="primario" onClick={() => rodar('aprovar_pedido', { p_user: p.user_id }, `${p.email} agora é colaborador(a).`)}>
+              <button className="primario" onClick={() => rodar('aprovar_pedido', { p_user: p.user_id }, `${mostrar(p.email)} agora é colaborador(a).`)}>
                 Aprovar
               </button>
               <button className="secundario" onClick={() => rodar('recusar_pedido', { p_user: p.user_id }, 'Pedido recusado.')}>
@@ -296,8 +297,8 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
       <form className="bloco" onSubmit={convidar} noValidate>
         <h3>Adicionar colaborador</h3>
         <label>
-          E-mail
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          Celular
+          <input type="tel" inputMode="tel" placeholder="(11) 99999-9999" value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
         <p className="vazio-texto">Dica: peça para a pessoa criar a conta antes — assim ela entra na hora.</p>
         <div><button type="submit" className="primario">Adicionar</button></div>
@@ -308,14 +309,14 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
         <ul className="lista" aria-label="Membros">
           {membros.map((m) => (
             <li key={m.user_id} className="topo">
-              <span className="email-linha" title={m.email}>{m.email} · {m.papel}</span>
+              <span className="email-linha" title={mostrar(m.email)}>{mostrar(m.email)} · {m.papel}</span>
               {m.papel !== 'dono' && (
                 <button
                   type="button"
                   role="switch"
                   className="chave"
                   aria-checked={!!m.pode_aprovar}
-                  aria-label={`Pode aprovar novos membros: ${m.email}`}
+                  aria-label={`Pode aprovar novos membros: ${mostrar(m.email)}`}
                   onClick={() =>
                     rodar(
                       'definir_pode_aprovar',
@@ -332,7 +333,7 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
                 <button
                   className="secundario"
                   onClick={() =>
-                    window.confirm(`Remover ${m.email} da rifa?`) &&
+                    window.confirm(`Remover ${mostrar(m.email)} da rifa?`) &&
                     rodar('remover_colaborador', { p_user: m.user_id }, 'Colaborador removido.')
                   }
                 >
@@ -350,7 +351,7 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
         <ul className="lista" aria-label="Convites pendentes">
           {convites.map((c) => (
             <li key={c} className="topo">
-              <span className="email-linha" title={c}>{c}</span>
+              <span className="email-linha" title={mostrar(c)}>{mostrar(c)}</span>
               <button className="secundario" onClick={() => rodar('cancelar_convite', { p_email: c }, 'Convite cancelado.')}>
                 Cancelar
               </button>
