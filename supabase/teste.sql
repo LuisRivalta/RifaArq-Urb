@@ -14,6 +14,7 @@ declare
   r2 uuid;
   vend bigint;
   vend2 bigint;
+  venda1 bigint;
   ok boolean;
   msg text;
   n int;
@@ -80,6 +81,19 @@ begin
   assert not ok, 'insert direto em rifa_membros deveria falhar';
   perform registrar_venda(r, '{4}', vend, 'Bia', 'dinheiro', null); -- colaborador vende
 
+  -- item 4: vendedor de outra rifa e par pix/comprovante com mensagem clara
+  msg := null;
+  begin perform registrar_venda(r, '{5}', -1, 'X', 'dinheiro', null); exception when others then msg := sqlerrm; end;
+  assert msg = 'Vendedor não encontrado nesta rifa', 'vendedor inexistente: ' || coalesce(msg, 'sem erro');
+  msg := null;
+  begin perform registrar_venda(r, '{5}', vend, 'X', 'pix', null); exception when others then msg := sqlerrm; end;
+  assert msg = 'Anexe o comprovante do Pix.', 'pix sem comprovante: ' || coalesce(msg, 'sem erro');
+  msg := null;
+  begin perform registrar_venda(r, '{5}', vend, 'X', 'dinheiro', r || '/' || gen_random_uuid() || '.jpg');
+  exception when others then msg := sqlerrm; end;
+  assert msg = 'Pagamento em dinheiro não leva comprovante.', 'dinheiro com comprovante: ' || coalesce(msg, 'sem erro');
+  select min(id) into venda1 from vendas where rifa_id = r; -- lido como membro, usado pelo estranho
+
   -- ---------------------------------------------------------------- Review Focus 1: estranho
   perform set_config('request.jwt.claims', json_build_object('sub', uc, 'role', 'authenticated')::text, true);
   assert (select count(*) from rifas where id = r) = 0, 'estranho viu a rifa';
@@ -102,8 +116,8 @@ begin
   begin perform membros_rifa(r); exception when others then msg := sqlerrm; end;
   assert msg is not null, 'estranho listou membros';
   msg := null;
-  begin perform desfazer_venda((select min(id) from vendas)); exception when others then msg := sqlerrm; end;
-  assert msg is not null, 'estranho desfez venda';
+  begin perform desfazer_venda(venda1); exception when others then msg := sqlerrm; end;
+  assert msg = 'Você não tem acesso a esta rifa.', 'estranho desfez venda: ' || coalesce(msg, 'sem erro');
   assert not comprovante_permitido(r || '/' || gen_random_uuid() || '.jpg'), 'estranho acessaria comprovante';
   assert not comprovante_permitido('../x.jpg'), 'nome fora do padrão aceito';
 
@@ -114,6 +128,7 @@ begin
 
   -- ---------------------------------------------------------------- anon
   reset role;
+  perform set_config('request.jwt.claims', '', true);
   set local role anon;
   ok := false;
   begin perform count(*) from vendas; ok := true; exception when others then null; end;
@@ -168,6 +183,14 @@ begin
   begin delete from premios where rifa_id = r and ordem = 1; exception when others then msg := sqlerrm; end;
   assert msg like 'Prêmio já sorteado%', 'apagou prêmio sorteado: ' || coalesce(msg, 'sem erro');
   update premios set descricao = 'Cesta grande' where rifa_id = r and ordem = 1; -- texto pode mudar
+  assert (select descricao from premios where rifa_id = r and ordem = 1) = 'Cesta grande', 'texto do prêmio sorteado';
+  msg := null;
+  begin update premios set ordem = 3 where rifa_id = r and ordem = 1; exception when others then msg := sqlerrm; end;
+  assert msg like 'Prêmio já sorteado%', 'reordenou prêmio sorteado: ' || coalesce(msg, 'sem erro');
+  msg := null;
+  begin insert into premios (rifa_id, ordem, descricao) values (r, 1, 'Antes'); exception when others then msg := sqlerrm; end;
+  assert msg is not null, 'prêmio novo antes dos sorteados';
+  insert into premios (rifa_id, ordem, descricao) values (r, 3, 'Extra'); -- depois dos sorteados: ok
   j := rifa_publica(cod);
   assert (j->'premios'->0->>'numero') is not null and j::text not like '%comprador%', 'ganhadores na pública';
 
@@ -177,7 +200,7 @@ begin
   insert into vendedores (rifa_id, nome) values (r2, 'V2') returning id into vend2;
   msg := null;
   begin perform registrar_venda(r2, '{1}', vend, 'X', 'dinheiro', null); exception when others then msg := sqlerrm; end;
-  assert msg is not null, 'vendedor de outra rifa deveria ser recusado';
+  assert msg = 'Vendedor não encontrado nesta rifa', 'vendedor de outra rifa: ' || coalesce(msg, 'sem erro');
   perform registrar_venda(r2, '{1}', vend2, 'Caio', 'dinheiro', null);
   insert into premios (rifa_id, ordem, descricao) values (r2, 1, 'A'), (r2, 2, 'B');
   perform sortear_proximo(r2);

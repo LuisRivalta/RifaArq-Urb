@@ -3,6 +3,12 @@
 -- ATENÇÃO: apaga TODAS as vendas, vendedores, sorteio e comprovantes atuais (aprovado).
 -- Antes de rodar, preencha os dois e-mails logo abaixo (as duas contas já devem existir em
 -- Authentication > Users). Tudo roda numa transação: qualquer erro desfaz tudo.
+-- NÃO RODE DE NOVO: se public.rifas já existir, o script para com erro (rodar de novo apagaria tudo).
+-- Comprovantes: o delete em storage.objects pode deixar arquivos órfãos no armazenamento (ou ser
+-- barrado pelo Storage). O mais limpo é esvaziar o bucket "comprovantes" pelo painel ANTES de rodar.
+-- Convites: a confirmação de e-mail está desligada (decisão do usuário). Risco aceito: quem criar
+-- conta com um e-mail convidado toma o convite pendente. Prefira convidar quem já tem conta, que
+-- entra na hora sem deixar convite pendente.
 
 begin;
 
@@ -15,6 +21,9 @@ declare
   v_dona uuid;
   v_luis uuid;
 begin
+  if to_regclass('public.rifas') is not null then
+    raise exception 'Migração de várias rifas já aplicada';
+  end if;
   if email_dona like 'COLOQUE%' or email_luis like 'COLOQUE%' then
     raise exception 'Preencha email_dona e email_luis no topo do script antes de rodar.';
   end if;
@@ -204,13 +213,13 @@ begin
       end if;
     end if;
   end if;
-  if tg_op <> 'DELETE' then
+  if tg_op = 'DELETE' then return old; end if;
+  if tg_op = 'INSERT' or new.ordem <> old.ordem or new.rifa_id <> old.rifa_id then
     if exists (select 1 from public.sorteios s join public.premios p on p.id = s.premio_id
                 where p.rifa_id = new.rifa_id and p.id <> new.id and p.ordem >= new.ordem) then
       raise exception 'A ordem precisa vir depois dos prêmios já sorteados.';
     end if;
   end if;
-  if tg_op = 'DELETE' then return old; end if;
   return new;
 end;
 $$;
@@ -381,6 +390,15 @@ begin
   if (select count(distinct n) from unnest(p_numeros) as n) <> cardinality(p_numeros) then
     raise exception 'Há números repetidos na lista.';
   end if;
+  if not exists (select 1 from public.vendedores where id = p_vendedor_id and rifa_id = p_rifa) then
+    raise exception 'Vendedor não encontrado nesta rifa';
+  end if;
+  if p_pagamento = 'pix' and p_comprovante_path is null then
+    raise exception 'Anexe o comprovante do Pix.';
+  end if;
+  if p_pagamento = 'dinheiro' and p_comprovante_path is not null then
+    raise exception 'Pagamento em dinheiro não leva comprovante.';
+  end if;
   if p_comprovante_path is not null
      and p_comprovante_path !~ ('^' || p_rifa::text || '/[0-9a-f-]{36}\.(jpg|png|webp|heic|pdf)$') then
     raise exception 'Comprovante inválido para esta rifa.';
@@ -514,6 +532,9 @@ end;
 $$;
 
 -- Chamada após login/cadastro: convites do e-mail do usuário viram participação.
+-- RISCO ACEITO: a confirmação de e-mail está desligada, então quem criar conta com um e-mail
+-- convidado (sem ser o dono dele) toma o convite. Prefira convidar quem já tem conta: entra na
+-- hora e não fica convite pendente.
 create or replace function public.aceitar_convites() returns int
 language plpgsql security definer set search_path = public as $$
 declare
