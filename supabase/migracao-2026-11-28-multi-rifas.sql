@@ -605,6 +605,7 @@ begin
        and exists (select 1 from public.sorteios s where s.premio_id = (v_item->>'id')::bigint) then
       update public.premios set descricao = btrim(v_item->>'descricao')
        where id = (v_item->>'id')::bigint and rifa_id = p_rifa;
+      if not found then raise exception 'Prêmio não encontrado nesta rifa.'; end if;
     else
       v_i := v_i + 1;
       if v_item->>'id' is not null then

@@ -232,6 +232,14 @@ begin
   begin perform sortear_proximo(r2); exception when others then msg := sqlerrm; end;
   assert msg = 'Não há mais números para sortear', '2º sorteio sem números: ' || coalesce(msg, 'sem erro');
 
+  -- prêmio sorteado de outra rifa é rejeitado
+  msg := null;
+  begin
+    perform salvar_premios(r2, (select jsonb_agg(jsonb_build_object('id', id, 'descricao', 'X'))
+      from (select p.id from premios p join sorteios s on s.premio_id = p.id where p.rifa_id in (r, r2)) t));
+  exception when others then msg := sqlerrm; end;
+  assert msg = 'Prêmio não encontrado nesta rifa.', 'prêmio de outra rifa: ' || coalesce(msg, 'sem erro');
+
   -- excluir rifa
   msg := null;
   begin perform excluir_rifa(r2, 'errado'); exception when others then msg := sqlerrm; end;
