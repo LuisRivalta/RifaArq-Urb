@@ -7,7 +7,7 @@ import { TOTAL_NUMEROS, mesmoConjunto } from '../lib/numeros'
 
 type Resultado = { numero: number; vendedor: string }
 
-export default function Publica() {
+export default function Publica(_props: { codigo?: string }) {
   const [vendidos, setVendidos] = useState<Set<number> | null>(null)
   const [ranking, setRanking] = useState<{ vendedor: string; quantidade: number }[]>([])
   const [resultado, setResultado] = useState<Resultado | null>(null)

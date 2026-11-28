@@ -11,7 +11,7 @@ import { NumerosComissao } from '../components/NumerosComissao'
 
 const ABAS = ['Registrar', 'Números', 'Vendas', 'Ranking', 'Vendedores', 'Sorteio'] as const
 
-export default function Comissao() {
+export default function Comissao(_props: { codigo?: string }) {
   const [sessao, setSessao] = useState<Session | null | undefined>(undefined)
   const [aba, setAba] = useState<(typeof ABAS)[number]>('Registrar')
   const [vendedores, setVendedores] = useState<{ id: number; nome: string }[]>([])

@@ -1,0 +1,50 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+
+const rpc = vi.fn()
+vi.mock('../lib/supabase', () => ({
+  supabase: {
+    auth: {
+      getSession: () => Promise.resolve({ data: { session: { user: {} } } }),
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
+      signOut: vi.fn(),
+    },
+    rpc: (...a: unknown[]) => rpc(...a),
+  },
+}))
+
+import Painel from './Painel'
+
+describe('Painel', () => {
+  it('lista as rifas do usuário', async () => {
+    rpc.mockResolvedValue({
+      data: [{ id: '1', codigo: 'natal-abc', nome: 'Rifa de Natal', total: 320, papel: 'dono', vendidos: 12, encerrada: false }],
+      error: null,
+    })
+    render(<Painel />)
+    expect(await screen.findByText('Rifa de Natal')).toBeInTheDocument()
+    expect(screen.getByText('12 de 320 vendidos')).toBeInTheDocument()
+    expect(screen.getByText('Dono')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Administrar' })).toHaveAttribute('href', '#/r/natal-abc/admin')
+    expect(rpc).toHaveBeenCalledWith('minhas_rifas')
+  })
+  it('nova rifa chama criar_rifa e navega para o admin', async () => {
+    rpc.mockImplementation((f: string) =>
+      Promise.resolve(f === 'criar_rifa' ? { data: 'festa-x1y', error: null } : { data: [], error: null }),
+    )
+    render(<Painel />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Nova rifa' }))
+    await userEvent.type(screen.getByLabelText('Nome da rifa'), '  Festa  ')
+    await userEvent.clear(screen.getByLabelText('Quantidade de números'))
+    await userEvent.type(screen.getByLabelText('Quantidade de números'), '50')
+    await userEvent.click(screen.getByRole('button', { name: 'Criar rifa' }))
+    expect(rpc).toHaveBeenCalledWith('criar_rifa', { p_nome: 'Festa', p_total: 50 })
+    await vi.waitFor(() => expect(window.location.hash).toBe('#/r/festa-x1y/admin'))
+  })
+  it('mostra erro do Supabase', async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: 'x' } })
+    render(<Painel />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar suas rifas.')
+  })
+})
