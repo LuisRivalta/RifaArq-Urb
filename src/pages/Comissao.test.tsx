@@ -1,21 +1,28 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+const m = vi.hoisted(() => ({
+  sessao: { user: {} } as unknown,
+  rifas: [] as unknown[],
+}))
 vi.mock('../lib/supabase', () => {
   const lista = Promise.resolve({ data: [], error: null })
   return {
     supabase: {
       auth: {
-        getSession: () => Promise.resolve({ data: { session: { user: {} } } }),
+        getSession: () => Promise.resolve({ data: { session: m.sessao } }),
         onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
         signOut: vi.fn(),
       },
+      rpc: () => Promise.resolve({ data: m.rifas, error: null }),
       from: (t: string) => ({
-        select: () =>
-          t === 'numeros_vendidos'
-            ? Promise.resolve({ data: [{ numero: 7 }], error: null })
-            : { order: () => lista },
+        select: () => ({
+          eq: () =>
+            t === 'vendas'
+              ? Promise.resolve({ data: [{ numero: 7 }], error: null })
+              : { order: () => lista },
+        }),
       }),
     },
   }
@@ -25,19 +32,50 @@ vi.mock('../lib/imagemRifa', () => ({ gerarImagemRifa: () => Promise.resolve(new
 
 import Comissao from './Comissao'
 
+const rifa = (papel: string) => ({ id: 'r1', codigo: 'natal-abc', nome: 'Rifa de Natal', total: 50, papel, vendidos: 1, encerrada: false })
+
+beforeEach(() => {
+  m.sessao = { user: {} }
+  m.rifas = [rifa('colaborador')]
+  window.location.hash = ''
+})
+
 describe('Comissao', () => {
-  it('aba Números mostra a grade sem compradores', async () => {
-    render(<Comissao />)
+  it('aba Números mostra a grade da rifa', async () => {
+    render(<Comissao codigo="natal-abc" />)
     const aba = await screen.findByRole('tab', { name: 'Números' })
-    expect(screen.getAllByRole('tab').map((t) => t.textContent).slice(0, 2)).toEqual(['Registrar', 'Números'])
+    expect(screen.getByRole('heading', { name: 'Rifa de Natal' })).toBeInTheDocument()
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Registrar', 'Números', 'Vendas', 'Ranking', 'Vendedores', 'Sorteio'])
     await userEvent.click(aba)
-    expect(await screen.findByText('1 de 320 vendidos')).toBeInTheDocument()
+    expect(await screen.findByText('1 de 50 vendidos')).toBeInTheDocument()
     expect(screen.getByLabelText('Número 7, vendido')).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: 'Compartilhar' })).toBeEnabled()
-    expect(screen.getByRole('button', { name: 'Atualizar' })).toBeInTheDocument()
   })
-  it('tem link discreto para a página pública', async () => {
-    render(<Comissao />)
-    expect(await screen.findByRole('link', { name: '← Ver página pública' })).toHaveAttribute('href', '#/')
+
+  it('links do cabeçalho', async () => {
+    render(<Comissao codigo="natal-abc" />)
+    expect(await screen.findByRole('link', { name: 'Ver página pública' })).toHaveAttribute('href', '#/r/natal-abc')
+    expect(screen.getByRole('link', { name: '← Minhas rifas' })).toHaveAttribute('href', '#/painel')
+  })
+
+  it('dono vê abas Configurações e Colaboradores (em breve)', async () => {
+    m.rifas = [rifa('dono')]
+    render(<Comissao codigo="natal-abc" />)
+    await userEvent.click(await screen.findByRole('tab', { name: 'Configurações' }))
+    expect(screen.getByText('Em breve')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Colaboradores' })).toBeInTheDocument()
+  })
+
+  it('quem não é membro vê aviso e link para o painel', async () => {
+    m.rifas = []
+    render(<Comissao codigo="natal-abc" />)
+    expect(await screen.findByText('Você não tem acesso a esta rifa.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '← Minhas rifas' })).toHaveAttribute('href', '#/painel')
+  })
+
+  it('sem sessão vai para entrar com retorno', async () => {
+    m.sessao = null
+    render(<Comissao codigo="natal-abc" />)
+    await waitFor(() => expect(window.location.hash).toBe('#/entrar?voltar=#/r/natal-abc/admin'))
   })
 })

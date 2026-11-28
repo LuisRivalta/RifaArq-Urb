@@ -6,11 +6,14 @@ import { EscolhaNumeros } from './EscolhaNumeros'
 import { validarComprovante } from '../lib/comprovante'
 
 type Props = {
+  rifaId: string
+  total: number
+  encerrada?: boolean
   vendedores: { id: number; nome: string }[]
   onRegistrado: () => void
 }
 
-export function RegistroVenda({ vendedores, onRegistrado }: Props) {
+export function RegistroVenda({ rifaId, total, encerrada, vendedores, onRegistrado }: Props) {
   const [vendedorId, setVendedorId] = useState('')
   const [comprador, setComprador] = useState('')
   const [numeros, setNumeros] = useState<number[]>([])
@@ -73,7 +76,7 @@ export function RegistroVenda({ vendedores, onRegistrado }: Props) {
 
   async function enviar(e: FormEvent) {
     e.preventDefault()
-    if (enviando) return
+    if (enviando || encerrada) return
     setMsg(null)
     if (!vendedorId) return falha('Escolha o vendedor.')
     if (!comprador.trim()) return falha('Informe o comprador.')
@@ -90,7 +93,7 @@ export function RegistroVenda({ vendedores, onRegistrado }: Props) {
     let path: string | null = null
     try {
       if (comp && arquivo) {
-        path = `${crypto.randomUUID()}.${comp.ext}`
+        path = `${rifaId}/${crypto.randomUUID()}.${comp.ext}`
         const up = await supabase.storage
           .from('comprovantes')
           .upload(path, arquivo, { contentType: comp.tipo, upsert: false })
@@ -100,6 +103,7 @@ export function RegistroVenda({ vendedores, onRegistrado }: Props) {
         }
       }
       const { error } = await supabase.rpc('registrar_venda', {
+        p_rifa: rifaId,
         p_numeros: numeros,
         p_vendedor_id: Number(vendedorId),
         p_comprador: comprador.trim(),
@@ -130,6 +134,7 @@ export function RegistroVenda({ vendedores, onRegistrado }: Props) {
   return (
     <form className="registro" onSubmit={enviar}>
       <div className="registro-principal">
+        {encerrada && <p role="status" className="aviso">Rifa encerrada: o sorteio já começou e não aceita novas vendas.</p>}
         <div className="cartao">
           <section className="bloco">
             <h3>Quem vendeu e quem comprou</h3>
@@ -168,7 +173,7 @@ export function RegistroVenda({ vendedores, onRegistrado }: Props) {
                 ))}
               </ul>
             ) : null}
-            <EscolhaNumeros valor={numeros} onChange={setNumeros} />
+            <EscolhaNumeros rifaId={rifaId} total={total} valor={numeros} onChange={setNumeros} desabilitado={encerrada} />
           </section>
 
           <section className="bloco">
@@ -235,7 +240,7 @@ export function RegistroVenda({ vendedores, onRegistrado }: Props) {
           <dd>{pagamento}</dd>
         </dl>
         <p className="recibo-total">{qtd}</p>
-        <button type="submit" className="primario" disabled={enviando}>
+        <button type="submit" className="primario" disabled={enviando || encerrada}>
           {enviando ? 'Registrando…' : 'Registrar venda'}
         </button>
       </aside>
@@ -249,7 +254,7 @@ export function RegistroVenda({ vendedores, onRegistrado }: Props) {
             {qtd} · {pagamento}
           </span>
         </p>
-        <button type="submit" className="primario" disabled={enviando}>
+        <button type="submit" className="primario" disabled={enviando || encerrada}>
           {enviando ? 'Registrando…' : 'Registrar'}
         </button>
       </div>

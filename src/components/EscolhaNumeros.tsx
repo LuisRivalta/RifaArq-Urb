@@ -1,13 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { TOTAL_NUMEROS } from '../lib/numeros'
 
-const TODOS = Array.from({ length: TOTAL_NUMEROS }, (_, i) => i + 1)
-
-type Props = { valor: number[]; onChange: (numeros: number[]) => void; desabilitado?: boolean }
+type Props = { rifaId: string; total: number; valor: number[]; onChange: (numeros: number[]) => void; desabilitado?: boolean }
 
 /** Botao + modal (<dialog>) com a grade de numeros; os ja vendidos ficam travados. */
-export function EscolhaNumeros({ valor, onChange, desabilitado }: Props) {
+export function EscolhaNumeros({ rifaId, total, valor, onChange, desabilitado }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null)
   const botao = useRef<HTMLButtonElement>(null)
   const [aberto, setAberto] = useState(false)
@@ -31,7 +28,7 @@ export function EscolhaNumeros({ valor, onChange, desabilitado }: Props) {
     setErro('')
     setAberto(true)
     const meu = ++pedido.current
-    const { data, error } = await supabase.from('numeros_vendidos').select('numero')
+    const { data, error } = await supabase.from('vendas').select('numero').eq('rifa_id', rifaId)
     if (meu !== pedido.current) return
     if (error) {
       setErro('Não foi possível carregar os números vendidos. O registro ainda confere no envio.')
@@ -107,8 +104,8 @@ export function EscolhaNumeros({ valor, onChange, desabilitado }: Props) {
             ) : (
               <div className="escolha-rolagem">
               <fieldset className="escolha">
-                <legend className="sr">Números de 1 a {TOTAL_NUMEROS}</legend>
-                {TODOS.map((n) => {
+                <legend className="sr">Números de 1 a {total}</legend>
+                {Array.from({ length: total }, (_, i) => i + 1).map((n) => {
                   const vendido = vendidos.has(n)
                   return (
                     <label key={n} className={vendido ? 'vendido' : undefined} title={vendido ? 'vendido' : undefined}>

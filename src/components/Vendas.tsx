@@ -10,7 +10,7 @@ type Venda = {
   vendedores: { nome: string } | null
 }
 
-export function Vendas() {
+export function Vendas({ rifaId, encerrada }: { rifaId: string; encerrada?: boolean }) {
   const [vendas, setVendas] = useState<Venda[]>([])
   const [filtro, setFiltro] = useState('')
   const [erro, setErro] = useState('')
@@ -19,10 +19,11 @@ export function Vendas() {
     const { data, error } = await supabase
       .from('vendas')
       .select('id, numero, comprador, pagamento, comprovante_path, vendedores(nome)')
+      .eq('rifa_id', rifaId)
       .order('numero')
     if (error) setErro(error.message)
     else setVendas((data as unknown as Venda[]) ?? [])
-  }, [])
+  }, [rifaId])
 
   useEffect(() => {
     carregar()
@@ -36,22 +37,11 @@ export function Vendas() {
 
   async function desfazer(v: Venda) {
     if (!confirm(`Desfazer a venda do número ${v.numero}?`)) return
-    const { error } = await supabase.from('vendas').delete().eq('id', v.id)
-    if (error) {
-      setErro(
-        error.code === '23503' ? 'Esse número foi sorteado e não pode ser desfeito' : error.message,
-      )
-      return
-    }
+    const { data, error } = await supabase.rpc('desfazer_venda', { p_venda: v.id })
+    if (error) return setErro(error.message)
     setErro('')
-    // vários números de uma compra dividem o mesmo arquivo: só apaga se ninguém mais usa
-    if (v.comprovante_path) {
-      const { count } = await supabase
-        .from('vendas')
-        .select('id', { count: 'exact', head: true })
-        .eq('comprovante_path', v.comprovante_path)
-      if (count === 0) await supabase.storage.from('comprovantes').remove([v.comprovante_path])
-    }
+    // a função só devolve o caminho quando nenhuma outra venda usa o mesmo arquivo
+    if (data) await supabase.storage.from('comprovantes').remove([data as string])
     carregar()
   }
 
@@ -70,6 +60,7 @@ export function Vendas() {
         Filtrar
         <input value={filtro} onChange={(e) => setFiltro(e.target.value)} />
       </label>
+      {encerrada && <p role="status" className="aviso">Rifa encerrada: o sorteio já começou e as vendas não podem ser desfeitas.</p>}
       {erro && (
         <p role="alert" className="aviso">
           {erro}
@@ -100,7 +91,7 @@ export function Vendas() {
                 )}
               </td>
               <td>
-                <button className="secundario" onClick={() => desfazer(v)}>Desfazer</button>
+                <button className="secundario" onClick={() => desfazer(v)} disabled={encerrada}>Desfazer</button>
               </td>
             </tr>
           ))}

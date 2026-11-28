@@ -14,7 +14,7 @@ const vendas = [
 vi.mock('../lib/supabase', () => ({
   supabase: {
     from: (t: string) => ({
-      select: () => Promise.resolve({ data: t === 'vendas' ? vendas : vendedores, error: null }),
+      select: () => ({ eq: () => Promise.resolve({ data: t === 'vendas' ? vendas : t === 'premios_ranking' ? [{ posicao: 1, descricao: 'R$ 50' }, { posicao: 3, descricao: 'Brinde' }] : vendedores, error: null }) }),
     }),
   },
 }))
@@ -23,14 +23,14 @@ import { RankingComissao } from './RankingComissao'
 
 describe('RankingComissao', () => {
   it('agrega, empata, lista zerado por último e marca os líderes', async () => {
-    render(<RankingComissao />)
+    render(<RankingComissao rifaId="r1" />)
     await screen.findByText('Ana')
     const linhas = screen.getAllByRole('row').slice(1)
     const txt = linhas.map((r) => within(r).getAllByRole('cell').map((c) => c.textContent))
     expect(txt).toEqual([
       ['1º', 'AnaPrêmio R$ 50', '2', '2', '0'],
       ['1º', 'ZecaPrêmio R$ 50', '2', '1', '1'],
-      ['3º', 'Bia', '1', '1', '0'],
+      ['3º', 'BiaPrêmio Brinde', '1', '1', '0'],
       ['4º', 'Caio', '0', '0', '0'],
     ])
     expect(screen.getAllByText('Prêmio R$ 50')).toHaveLength(2)

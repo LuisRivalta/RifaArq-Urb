@@ -1,29 +1,52 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+const m = vi.hoisted(() => ({ rpc: vi.fn(), remove: vi.fn(), eq: vi.fn() }))
 const venda = {
-  id: 1, numero: 5, comprador: 'Beto', pagamento: 'dinheiro', comprovante_path: null,
+  id: 1, numero: 5, comprador: 'Beto', pagamento: 'pix', comprovante_path: 'r1/a.png',
   vendedores: { nome: 'Ana' },
 }
 vi.mock('../lib/supabase', () => ({
   supabase: {
+    rpc: m.rpc,
+    storage: { from: () => ({ remove: m.remove }) },
     from: () => ({
-      select: () => ({ order: () => Promise.resolve({ data: [venda], error: null }) }),
-      delete: () => ({ eq: () => Promise.resolve({ error: { code: '23503', message: 'fk' } }) }),
+      select: () => ({ eq: (c: string, v: unknown) => (m.eq(c, v), { order: () => Promise.resolve({ data: [venda], error: null }) }) }),
     }),
   },
 }))
 
 import { Vendas } from './Vendas'
 
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+})
+
 describe('Vendas', () => {
-  it('avisa quando o número já foi sorteado', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
-    render(<Vendas />)
+  it('filtra pela rifa, desfaz via rpc e apaga o arquivo devolvido', async () => {
+    m.rpc.mockResolvedValue({ data: 'r1/a.png', error: null })
+    render(<Vendas rifaId="r1" />)
     await userEvent.click(await screen.findByText('Desfazer'))
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Esse número foi sorteado e não pode ser desfeito',
-    )
+    expect(m.eq).toHaveBeenCalledWith('rifa_id', 'r1')
+    expect(m.rpc).toHaveBeenCalledWith('desfazer_venda', { p_venda: 1 })
+    await waitFor(() => expect(m.remove).toHaveBeenCalledWith(['r1/a.png']))
+  })
+
+  it('caminho nulo não apaga; erro do banco aparece', async () => {
+    m.rpc.mockResolvedValueOnce({ data: null, error: null })
+    render(<Vendas rifaId="r1" />)
+    await userEvent.click(await screen.findByText('Desfazer'))
+    expect(m.remove).not.toHaveBeenCalled()
+    m.rpc.mockResolvedValueOnce({ data: null, error: { message: 'Rifa encerrada: o sorteio já começou' } })
+    await userEvent.click(screen.getByText('Desfazer'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Rifa encerrada')
+  })
+
+  it('rifa encerrada desabilita desfazer com aviso', async () => {
+    render(<Vendas rifaId="r1" encerrada />)
+    expect(await screen.findByText('Desfazer')).toBeDisabled()
+    expect(screen.getByText(/as vendas não podem ser desfeitas/)).toBeInTheDocument()
   })
 })

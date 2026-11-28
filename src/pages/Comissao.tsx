@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState, type KeyboardEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
-import { Login } from '../components/Login'
 import { RegistroVenda } from '../components/RegistroVenda'
 import { Vendas } from '../components/Vendas'
 import { Vendedores } from '../components/Vendedores'
@@ -10,10 +9,15 @@ import { Sorteio } from '../components/Sorteio'
 import { NumerosComissao } from '../components/NumerosComissao'
 
 const ABAS = ['Registrar', 'Números', 'Vendas', 'Ranking', 'Vendedores', 'Sorteio'] as const
+const ABAS_DONO = ['Configurações', 'Colaboradores'] as const
+type Aba = (typeof ABAS)[number] | (typeof ABAS_DONO)[number]
+type Rifa = { id: string; codigo: string; nome: string; total: number; papel: string; encerrada: boolean }
 
-export default function Comissao(_props: { codigo?: string }) {
+export default function Comissao({ codigo = '' }: { codigo?: string }) {
   const [sessao, setSessao] = useState<Session | null | undefined>(undefined)
-  const [aba, setAba] = useState<(typeof ABAS)[number]>('Registrar')
+  const [rifa, setRifa] = useState<Rifa | null | undefined>(undefined)
+  const [erroRifa, setErroRifa] = useState('')
+  const [aba, setAba] = useState<Aba>('Registrar')
   const [vendedores, setVendedores] = useState<{ id: number; nome: string }[]>([])
 
   useEffect(() => {
@@ -22,35 +26,61 @@ export default function Comissao(_props: { codigo?: string }) {
     return () => data.subscription.unsubscribe()
   }, [])
 
-  const carregarVendedores = useCallback(
+  const carregarRifa = useCallback(
     () =>
-      supabase
-        .from('vendedores')
-        .select('id, nome')
-        .order('nome')
-        .then(({ data }) => setVendedores((data as { id: number; nome: string }[] | null) ?? [])),
-    [],
+      supabase.rpc('minhas_rifas').then(({ data, error }) => {
+        if (error) return setErroRifa('Não foi possível carregar a rifa.')
+        setErroRifa('')
+        setRifa(((data as Rifa[] | null) ?? []).find((r) => r.codigo === codigo) ?? null)
+      }),
+    [codigo],
   )
 
   useEffect(() => {
-    if (sessao) carregarVendedores()
-  }, [sessao, carregarVendedores])
+    if (sessao === null) window.location.hash = `#/entrar?voltar=#/r/${codigo}/admin`
+    if (sessao) carregarRifa()
+  }, [sessao, codigo, carregarRifa])
+
+  const rifaId = rifa?.id
+  const carregarVendedores = useCallback(() => {
+    if (!rifaId) return
+    supabase
+      .from('vendedores')
+      .select('id, nome')
+      .eq('rifa_id', rifaId)
+      .order('nome')
+      .then(({ data }) => setVendedores((data as { id: number; nome: string }[] | null) ?? []))
+  }, [rifaId])
+
+  useEffect(() => {
+    carregarVendedores()
+  }, [carregarVendedores])
+
+  const abas: readonly Aba[] = rifa?.papel === 'dono' ? [...ABAS, ...ABAS_DONO] : ABAS
 
   function teclaAba(e: KeyboardEvent) {
-    const i = ABAS.indexOf(aba)
-    const alvo = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: ABAS.length - 1 }[e.key]
+    const i = abas.indexOf(aba)
+    const alvo = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: abas.length - 1 }[e.key]
     if (alvo === undefined) return
     e.preventDefault()
-    const nova = ABAS[(alvo + ABAS.length) % ABAS.length]
+    const nova = abas[(alvo + abas.length) % abas.length]
     setAba(nova)
     document.getElementById(`aba-${nova}`)?.focus()
   }
 
-  if (sessao === undefined) return null
-  if (!sessao)
+  if (!sessao) return null
+  if (erroRifa)
     return (
       <main className="pagina">
-        <Login />
+        <p role="alert" className="aviso">{erroRifa}</p>
+      </main>
+    )
+  if (rifa === undefined) return null
+  if (rifa === null)
+    return (
+      <main className="pagina">
+        <p role="alert" className="aviso">Você não tem acesso a esta rifa.</p>
+        <p><a href="#/painel">← Minhas rifas</a></p>
       </main>
     )
 
@@ -58,16 +88,17 @@ export default function Comissao(_props: { codigo?: string }) {
     <main className="pagina larga">
       <header className="topo">
         <div>
-          <h1 className="nome">Comissão</h1>
-          <p className="sub">Lote da Sorte · área restrita</p>
+          <h1 className="nome">{rifa.nome}</h1>
+          <p className="sub">Administração · {rifa.papel === 'dono' ? 'dono' : 'colaborador'}</p>
         </div>
         <div className="topo-acoes">
-          <a href="#/" className="link-publica">← Ver página pública</a>
+          <a href="#/painel" className="link-publica">← Minhas rifas</a>
+          <a href={`#/r/${rifa.codigo}`} className="link-publica">Ver página pública</a>
           <button className="secundario" onClick={() => supabase.auth.signOut()}>Sair</button>
         </div>
       </header>
       <nav className="abas" role="tablist" aria-label="Seções" onKeyDown={teclaAba}>
-        {ABAS.map((a) => (
+        {abas.map((a) => (
           <button
             key={a}
             id={`aba-${a}`}
@@ -82,12 +113,15 @@ export default function Comissao(_props: { codigo?: string }) {
         ))}
       </nav>
       <div id="painel" role="tabpanel" tabIndex={0} aria-labelledby={`aba-${aba}`}>
-        {aba === 'Registrar' && <RegistroVenda vendedores={vendedores} onRegistrado={() => {}} />}
-        {aba === 'Números' && <NumerosComissao />}
-        {aba === 'Vendas' && <Vendas />}
-        {aba === 'Ranking' && <RankingComissao />}
-        {aba === 'Vendedores' && <Vendedores vendedores={vendedores} onMudou={carregarVendedores} />}
-        {aba === 'Sorteio' && <Sorteio />}
+        {aba === 'Registrar' && (
+          <RegistroVenda rifaId={rifa.id} total={rifa.total} encerrada={rifa.encerrada} vendedores={vendedores} onRegistrado={() => {}} />
+        )}
+        {aba === 'Números' && <NumerosComissao rifaId={rifa.id} nome={rifa.nome} total={rifa.total} />}
+        {aba === 'Vendas' && <Vendas rifaId={rifa.id} encerrada={rifa.encerrada} />}
+        {aba === 'Ranking' && <RankingComissao rifaId={rifa.id} />}
+        {aba === 'Vendedores' && <Vendedores rifaId={rifa.id} vendedores={vendedores} onMudou={carregarVendedores} />}
+        {aba === 'Sorteio' && <Sorteio rifaId={rifa.id} dono={rifa.papel === 'dono'} onSorteou={carregarRifa} />}
+        {(aba === 'Configurações' || aba === 'Colaboradores') && <p className="vazio-texto">Em breve</p>}
       </div>
     </main>
   )

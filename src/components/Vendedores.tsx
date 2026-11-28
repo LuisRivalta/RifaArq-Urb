@@ -2,9 +2,11 @@ import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 
 export function Vendedores({
+  rifaId,
   vendedores,
   onMudou,
 }: {
+  rifaId: string
   vendedores: { id: number; nome: string }[]
   onMudou: () => void
 }) {
@@ -14,7 +16,7 @@ export function Vendedores({
   async function adicionar(e: FormEvent) {
     e.preventDefault()
     if (!nome.trim()) return
-    const { error } = await supabase.from('vendedores').insert({ nome: nome.trim() })
+    const { error } = await supabase.from('vendedores').insert({ rifa_id: rifaId, nome: nome.trim() })
     if (error) {
       setErro(error.code === '23505' ? 'Já existe um vendedor com esse nome' : error.message)
       return

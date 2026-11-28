@@ -1,21 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { sortearIndice } from '../lib/sorteio'
 
-type Resultado = {
-  id: number
-  sorteado_em: string
-  vendas: { numero: number; comprador: string; vendedores: { nome: string } | null }
-}
-type Venda = { id: number; numero: number }
+type Premio = { id: number; ordem: number; descricao: string }
+type Ganhador = { premio_id: number; vendas: { numero: number; comprador: string; vendedores: { nome: string } | null } }
+type Resultado = { premio: string; ordem: number; numero: number; vendedor: string | null; comprador: string }
 
 const DURACAO_MS = 2500
 
-export function Sorteio() {
-  const [resultado, setResultado] = useState<Resultado | null>(null)
-  const [vendas, setVendas] = useState<Venda[]>([])
+type Props = { rifaId: string; dono: boolean; onSorteou?: () => void }
+
+export function Sorteio({ rifaId, dono, onSorteou }: Props) {
+  const [premios, setPremios] = useState<Premio[]>([])
+  const [ganhadores, setGanhadores] = useState<Map<number, Ganhador['vendas']>>(new Map())
+  const [numeros, setNumeros] = useState<number[]>([])
   const [pronto, setPronto] = useState(false)
   const [girando, setGirando] = useState<number | null>(null)
+  const [ultimo, setUltimo] = useState<Resultado | null>(null)
   const [erro, setErro] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [erroCarga, setErroCarga] = useState('')
@@ -23,77 +23,112 @@ export function Sorteio() {
   const timer = useRef<number>(0)
 
   const carregar = useCallback(async () => {
-    const { data, error } = await supabase
-      .from('sorteios')
-      .select('id, sorteado_em, vendas(numero, comprador, vendedores(nome))')
-    if (error) {
-      setErroCarga('Não foi possível carregar o sorteio: ' + error.message)
+    const [p, s, v] = await Promise.all([
+      supabase.from('premios').select('id, ordem, descricao').eq('rifa_id', rifaId).order('ordem'),
+      supabase.from('sorteios').select('premio_id, vendas(numero, comprador, vendedores(nome))').eq('rifa_id', rifaId),
+      supabase.from('vendas').select('numero').eq('rifa_id', rifaId),
+    ])
+    const falha = p.error ?? s.error ?? v.error
+    if (falha) {
+      setErroCarga('Não foi possível carregar o sorteio: ' + falha.message)
       setPronto(true)
       return
     }
     setErroCarga('')
-    const existente = (data as unknown as Resultado[] | null)?.[0] ?? null
-    setResultado(existente)
-    if (!existente) {
-      const r = await supabase.from('vendas').select('id, numero').order('numero')
-      setVendas((r.data as Venda[] | null) ?? [])
-    }
+    setPremios((p.data as Premio[] | null) ?? [])
+    setGanhadores(new Map(((s.data as unknown as Ganhador[] | null) ?? []).map((g) => [g.premio_id, g.vendas])))
+    setNumeros(((v.data as { numero: number }[] | null) ?? []).map((x) => x.numero))
     setPronto(true)
-  }, [])
+  }, [rifaId])
 
   useEffect(() => {
     carregar()
     return () => window.clearInterval(timer.current)
   }, [carregar])
 
+  const proximo = premios.find((p) => !ganhadores.has(p.id))
+
   async function sortear() {
-    if (travado.current) return
-    if (!window.confirm('O sorteio só pode ser feito uma vez. Sortear agora?')) return
+    if (travado.current || !proximo) return
+    if (
+      !window.confirm(
+        `Sortear o ${proximo.ordem}º prêmio (${proximo.descricao})? O resultado é definitivo e as vendas ficam encerradas.`,
+      )
+    )
+      return
     travado.current = true
     setEnviando(true)
     window.clearInterval(timer.current)
     setErro('')
-    const escolhida = vendas[sortearIndice(vendas.length)]
-    // O vencedor é gravado antes da animação; a animação é só visual.
-    const { error } = await supabase.from('sorteios').insert({ venda_id: escolhida.id })
-    if (error && error.code !== '23505') {
+    setUltimo(null)
+    // O vencedor é escolhido e gravado no banco antes da animação; a animação é só visual.
+    const { data, error } = await supabase.rpc('sortear_proximo', { p_rifa: rifaId })
+    const fim = () => {
       travado.current = false
       setEnviando(false)
-      return setErro('Não foi possível sortear: ' + error.message)
+      carregar()
+      onSorteou?.()
     }
-    const animar = !error && window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches
-    if (error) setErro('O sorteio já tinha sido feito.')
-    if (!animar) return carregar()
+    if (error) {
+      setErro(error.message)
+      return fim()
+    }
+    const r = data as Resultado
+    const animar = numeros.length > 0 && window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches
+    if (!animar) {
+      setUltimo(r)
+      return fim()
+    }
     const t0 = Date.now()
     timer.current = window.setInterval(() => {
       if (Date.now() - t0 >= DURACAO_MS) {
         window.clearInterval(timer.current)
         setGirando(null)
-        carregar()
-      } else setGirando(vendas[Math.floor(Math.random() * vendas.length)].numero)
+        setUltimo(r)
+        fim()
+      } else setGirando(numeros[Math.floor(Math.random() * numeros.length)])
     }, 90)
   }
 
   if (!pronto) return null
   if (erroCarga) return <p role="alert" className="aviso">{erroCarga}</p>
-  if (resultado)
+  if (premios.length === 0)
     return (
-      <section className="sorteio">
-        {erro && <p role="alert" className="aviso">{erro}</p>}
-        <p className="sorteado">
-          Número sorteado: <span className="circulo"><span>{resultado.vendas.numero}</span></span>
-        </p>
-        <p>Comprador: {resultado.vendas.comprador}</p>
-        <p>Vendedor: {resultado.vendas.vendedores?.nome}</p>
-        <p>Sorteado em {new Date(resultado.sorteado_em).toLocaleString('pt-BR')}</p>
-      </section>
+      <p className="vazio-texto">
+        {dono ? 'Cadastre os prêmios nas Configurações' : 'O dono ainda não cadastrou os prêmios'}
+      </p>
     )
   return (
     <section className="sorteio">
+      <ol className="lista" aria-label="Prêmios">
+        {premios.map((p) => {
+          const g = ganhadores.get(p.id)
+          return (
+            <li key={p.id}>
+              <b>{p.ordem}º · {p.descricao}</b>
+              {' — '}
+              {g ? `Número ${g.numero} · Comprador: ${g.comprador} · Vendedor: ${g.vendedores?.nome ?? '—'}` : 'Aguardando sorteio'}
+            </li>
+          )
+        })}
+      </ol>
       {girando !== null && <p className="girando" aria-live="off">{girando}</p>}
-      {vendas.length === 0 && <p>Nenhum número vendido ainda</p>}
+      {ultimo && (
+        <div role="status">
+          <p className="sorteado">
+            {ultimo.ordem}º prêmio ({ultimo.premio}): <span className="circulo"><span>{ultimo.numero}</span></span>
+          </p>
+          <p>Comprador: {ultimo.comprador}</p>
+          <p>Vendedor: {ultimo.vendedor}</p>
+        </div>
+      )}
+      {numeros.length === 0 && <p>Nenhum número vendido ainda</p>}
       {erro && <p role="alert" className="aviso">{erro}</p>}
-      <button className="primario" onClick={sortear} disabled={vendas.length === 0 || girando !== null || enviando}>Sortear</button>
+      {proximo && (
+        <button className="primario" onClick={sortear} disabled={numeros.length === 0 || girando !== null || enviando}>
+          Sortear próximo prêmio
+        </button>
+      )}
     </section>
   )
 }

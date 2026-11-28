@@ -1,79 +1,121 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-let sorteios: unknown[] = []
-let vendas: unknown[] = []
-let erroSelect: { message: string } | null = null
-const insert = vi.fn(() => Promise.resolve({ error: null }))
+const m = vi.hoisted(() => ({
+  premios: [] as unknown[],
+  sorteios: [] as unknown[],
+  vendas: [] as unknown[],
+  erroSelect: null as { message: string } | null,
+  rpc: vi.fn(),
+  eqs: [] as unknown[],
+}))
 vi.mock('../lib/supabase', () => ({
   supabase: {
+    rpc: m.rpc,
     from: (t: string) => ({
-      select: () => (t === 'sorteios' ? Promise.resolve({ data: sorteios, error: erroSelect }) : { order: () => Promise.resolve({ data: vendas, error: null }) }),
-      insert,
+      select: () => ({
+        eq: (_c: string, v: unknown) => {
+          m.eqs.push(v)
+          const r = () => Promise.resolve({ data: t === 'premios' ? m.premios : t === 'sorteios' ? m.sorteios : m.vendas, error: m.erroSelect })
+          return Object.assign(r(), { order: r })
+        },
+      }),
     }),
   },
 }))
-vi.mock('../lib/sorteio', () => ({ sortearIndice: () => 2 }))
 
 import { Sorteio } from './Sorteio'
 
-beforeEach(() => { sorteios = []; vendas = []; erroSelect = null; insert.mockClear() })
+const PREMIOS = [
+  { id: 1, ordem: 1, descricao: 'Bicicleta' },
+  { id: 2, ordem: 2, descricao: 'Cesta' },
+]
+const ganhou = (premio_id: number, numero: number) => ({ premio_id, vendas: { numero, comprador: 'Beto', vendedores: { nome: 'Ana' } } })
+
+beforeEach(() => {
+  m.premios = []
+  m.sorteios = []
+  m.vendas = []
+  m.erroSelect = null
+  m.eqs = []
+  m.rpc.mockReset()
+  vi.restoreAllMocks()
+})
 
 describe('Sorteio', () => {
+  it('sem prêmios: dono vê pedido para cadastrar, colaborador vê aviso', async () => {
+    const { unmount } = render(<Sorteio rifaId="r1" dono />)
+    expect(await screen.findByText('Cadastre os prêmios nas Configurações')).toBeInTheDocument()
+    unmount()
+    render(<Sorteio rifaId="r1" dono={false} />)
+    expect(await screen.findByText('O dono ainda não cadastrou os prêmios')).toBeInTheDocument()
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(m.eqs.every((v) => v === 'r1')).toBe(true)
+  })
+
   it('sem vendas: botão desabilitado e aviso', async () => {
-    render(<Sorteio />)
+    m.premios = PREMIOS
+    render(<Sorteio rifaId="r1" dono />)
     expect(await screen.findByText('Nenhum número vendido ainda')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Sortear' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Sortear próximo prêmio' })).toBeDisabled()
   })
 
-  it('com sorteio existente: mostra resultado sem botão', async () => {
-    sorteios = [{ id: 1, sorteado_em: '2026-11-27T12:00:00Z', vendas: { numero: 24, comprador: 'Beto', vendedores: { nome: 'Ana' } } }]
-    render(<Sorteio />)
-    expect(await screen.findByText(/Número sorteado:/)).toHaveTextContent('Número sorteado: 24')
-    expect(screen.queryByRole('button', { name: 'Sortear' })).toBeNull()
-  })
-
-  it('sorteia e insere a venda escolhida', async () => {
-    vendas = [{ id: 10, numero: 2 }, { id: 11, numero: 5 }, { id: 12, numero: 24 }]
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
-    render(<Sorteio />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Sortear' }))
-    expect(insert).toHaveBeenCalledWith({ venda_id: 12 })
-  })
-
-  it('cancelar o confirm não insere', async () => {
-    vendas = [{ id: 10, numero: 2 }]
-    vi.spyOn(window, 'confirm').mockReturnValue(false)
-    render(<Sorteio />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Sortear' }))
-    expect(insert).not.toHaveBeenCalled()
-  })
-
-  it('duplo clique gera um único insert', async () => {
-    vendas = [{ id: 10, numero: 2 }, { id: 11, numero: 5 }, { id: 12, numero: 24 }]
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
-    render(<Sorteio />)
-    await userEvent.dblClick(await screen.findByRole('button', { name: 'Sortear' }))
-    expect(insert).toHaveBeenCalledTimes(1)
-  })
-
-  it('mostra erro quando o select de sorteios falha', async () => {
-    erroSelect = { message: 'boom' }
-    render(<Sorteio />)
-    expect(await screen.findByRole('alert')).toHaveTextContent('boom')
-  })
-
-  it('23505 no insert: mostra aviso de sorteio já feito', async () => {
-    vendas = [{ id: 10, numero: 2 }, { id: 11, numero: 5 }, { id: 12, numero: 24 }]
-    insert.mockImplementationOnce(() => {
-      sorteios = [{ id: 1, sorteado_em: '2026-11-27T12:00:00Z', vendas: { numero: 5, comprador: 'Beto', vendedores: { nome: 'Ana' } } }]
-      return Promise.resolve({ error: { code: '23505', message: 'dup' } }) as never
+  it('sorteio sequencial: lista atualiza e o botão some quando todos saem', async () => {
+    m.premios = PREMIOS
+    m.vendas = [{ numero: 5 }, { numero: 24 }]
+    const onSorteou = vi.fn()
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    m.rpc.mockImplementationOnce(() => {
+      m.sorteios = [ganhou(1, 24)]
+      return Promise.resolve({ data: { premio: 'Bicicleta', ordem: 1, numero: 24, vendedor: 'Ana', comprador: 'Beto' }, error: null })
     })
+    render(<Sorteio rifaId="r1" dono onSorteou={onSorteou} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Sortear próximo prêmio' }))
+    expect(confirm.mock.calls[0][0]).toMatch(/definitivo.*encerradas/)
+    expect(m.rpc).toHaveBeenCalledWith('sortear_proximo', { p_rifa: 'r1' })
+    const lista = screen.getByRole('list', { name: 'Prêmios' })
+    expect(await within(lista).findByText(/Número 24/)).toBeInTheDocument()
+    expect(within(lista).getAllByRole('listitem')[1]).toHaveTextContent('Aguardando sorteio')
+    expect(screen.getByRole('status')).toHaveTextContent('24')
+    expect(onSorteou).toHaveBeenCalled()
+
+    m.rpc.mockImplementationOnce(() => {
+      m.sorteios = [ganhou(1, 24), ganhou(2, 5)]
+      return Promise.resolve({ data: { premio: 'Cesta', ordem: 2, numero: 5, vendedor: 'Ana', comprador: 'Beto' }, error: null })
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Sortear próximo prêmio' }))
+    expect(await within(lista).findByText(/Número 5/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sortear próximo prêmio' })).toBeNull()
+  })
+
+  it('erro do banco é mostrado', async () => {
+    m.premios = PREMIOS
+    m.vendas = [{ numero: 5 }]
     vi.spyOn(window, 'confirm').mockReturnValue(true)
-    render(<Sorteio />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Sortear' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('O sorteio já tinha sido feito.')
-    expect(await screen.findByText(/Número sorteado:/)).toBeInTheDocument()
+    m.rpc.mockResolvedValue({ data: null, error: { message: 'Todos os prêmios já foram sorteados' } })
+    render(<Sorteio rifaId="r1" dono />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Sortear próximo prêmio' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Todos os prêmios já foram sorteados')
+  })
+
+  it('cancelar o confirm não sorteia; duplo clique gera uma chamada', async () => {
+    m.premios = PREMIOS
+    m.vendas = [{ numero: 5 }]
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    m.rpc.mockReturnValue(new Promise(() => {}))
+    render(<Sorteio rifaId="r1" dono />)
+    const botao = await screen.findByRole('button', { name: 'Sortear próximo prêmio' })
+    await userEvent.click(botao)
+    expect(m.rpc).not.toHaveBeenCalled()
+    confirm.mockReturnValue(true)
+    await userEvent.dblClick(botao)
+    expect(m.rpc).toHaveBeenCalledTimes(1)
+  })
+
+  it('mostra erro quando a carga falha', async () => {
+    m.erroSelect = { message: 'boom' }
+    render(<Sorteio rifaId="r1" dono />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('boom')
   })
 })

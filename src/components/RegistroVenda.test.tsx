@@ -12,7 +12,7 @@ vi.mock('../lib/supabase', () => ({
   supabase: {
     rpc: m.rpc,
     from: () => ({
-      select: () => Promise.resolve({ data: m.vendidos.map((numero) => ({ numero })), error: null }),
+      select: () => ({ eq: () => Promise.resolve({ data: m.vendidos.map((numero) => ({ numero })), error: null }) }),
     }),
     storage: { from: () => ({ upload: m.upload, remove: m.remove }) },
   },
@@ -20,6 +20,7 @@ vi.mock('../lib/supabase', () => ({
 
 import { RegistroVenda } from './RegistroVenda'
 
+const RIFA = '11111111-2222-3333-4444-555555555555'
 const vendedores = [{ id: 7, nome: 'Ana' }]
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0])
 const foto = () => new File([PNG], 'comp.jpeg', { type: 'image/png' })
@@ -48,7 +49,7 @@ beforeEach(() => {
 describe('RegistroVenda', () => {
   it('controle segmentado: Dinheiro trava a zona e Pix libera de novo', async () => {
     const user = userEvent.setup()
-    render(<RegistroVenda vendedores={vendedores} onRegistrado={() => {}} />)
+    render(<RegistroVenda rifaId={RIFA} total={320} vendedores={vendedores} onRegistrado={() => {}} />)
     expect(screen.getByRole('radiogroup', { name: 'Pagamento' })).toBeInTheDocument()
     const pix = screen.getByRole('radio', { name: 'Pix' })
     const dinheiro = screen.getByRole('radio', { name: 'Dinheiro' })
@@ -65,7 +66,7 @@ describe('RegistroVenda', () => {
 
   it('dinheiro bloqueia o anexo', async () => {
     const user = userEvent.setup()
-    render(<RegistroVenda vendedores={vendedores} onRegistrado={() => {}} />)
+    render(<RegistroVenda rifaId={RIFA} total={320} vendedores={vendedores} onRegistrado={() => {}} />)
     await user.click(screen.getByRole('radio', { name: 'Dinheiro' }))
     expect(screen.getByLabelText(/comprovante/i)).toBeDisabled()
     expect(document.querySelector('.bloqueado')).not.toBeNull()
@@ -74,7 +75,7 @@ describe('RegistroVenda', () => {
   it('arquivo escolhido antes é descartado ao marcar dinheiro', async () => {
     const user = userEvent.setup()
     const onRegistrado = vi.fn()
-    render(<RegistroVenda vendedores={vendedores} onRegistrado={onRegistrado} />)
+    render(<RegistroVenda rifaId={RIFA} total={320} vendedores={vendedores} onRegistrado={onRegistrado} />)
     await user.upload(screen.getByLabelText(/comprovante/i), foto())
     await user.click(screen.getByRole('radio', { name: 'Dinheiro' }))
     await preencher(user)
@@ -82,6 +83,7 @@ describe('RegistroVenda', () => {
     await waitFor(() => expect(onRegistrado).toHaveBeenCalled())
     expect(m.upload).not.toHaveBeenCalled()
     expect(m.rpc).toHaveBeenCalledWith('registrar_venda', {
+      p_rifa: RIFA,
       p_numeros: [2, 5],
       p_vendedor_id: 7,
       p_comprador: 'Beto',
@@ -93,7 +95,7 @@ describe('RegistroVenda', () => {
 
   it('Pix sem arquivo mostra aviso e não chama rpc', async () => {
     const user = userEvent.setup()
-    render(<RegistroVenda vendedores={vendedores} onRegistrado={() => {}} />)
+    render(<RegistroVenda rifaId={RIFA} total={320} vendedores={vendedores} onRegistrado={() => {}} />)
     await preencher(user)
     await user.click(screen.getByRole('button', { name: 'Registrar venda' }))
     expect(await screen.findByText('Anexe o comprovante')).toBeInTheDocument()
@@ -102,7 +104,7 @@ describe('RegistroVenda', () => {
 
   it('sem números não envia', async () => {
     const user = userEvent.setup()
-    render(<RegistroVenda vendedores={vendedores} onRegistrado={() => {}} />)
+    render(<RegistroVenda rifaId={RIFA} total={320} vendedores={vendedores} onRegistrado={() => {}} />)
     await user.click(screen.getByRole('radio', { name: 'Dinheiro' }))
     await preencher(user, [])
     await user.click(screen.getByRole('button', { name: 'Registrar venda' }))
@@ -113,7 +115,7 @@ describe('RegistroVenda', () => {
   it('modal trava os vendidos, confirma em chips e envia os escolhidos ordenados', async () => {
     m.vendidos = [3]
     const user = userEvent.setup()
-    render(<RegistroVenda vendedores={vendedores} onRegistrado={() => {}} />)
+    render(<RegistroVenda rifaId={RIFA} total={320} vendedores={vendedores} onRegistrado={() => {}} />)
     await user.click(screen.getByRole('button', { name: /^Escolher números/ }))
     expect(await screen.findByLabelText('3 vendido')).toBeDisabled()
     await user.click(screen.getByLabelText('9'))
@@ -137,7 +139,7 @@ describe('RegistroVenda', () => {
 
   it('arquivo grande ou de tipo errado não envia', async () => {
     const user = userEvent.setup({ applyAccept: false })
-    render(<RegistroVenda vendedores={vendedores} onRegistrado={() => {}} />)
+    render(<RegistroVenda rifaId={RIFA} total={320} vendedores={vendedores} onRegistrado={() => {}} />)
     await preencher(user)
     const grande = new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'g.png', { type: 'image/png' })
     await user.upload(screen.getByLabelText(/comprovante/i), grande)
@@ -156,15 +158,35 @@ describe('RegistroVenda', () => {
     m.rpc.mockResolvedValue({ error: { message: 'Número(s) já vendido(s): 5' } })
     const user = userEvent.setup()
     const onRegistrado = vi.fn()
-    render(<RegistroVenda vendedores={vendedores} onRegistrado={onRegistrado} />)
+    render(<RegistroVenda rifaId={RIFA} total={320} vendedores={vendedores} onRegistrado={onRegistrado} />)
     await preencher(user)
     await user.upload(screen.getByLabelText(/comprovante/i), foto())
     await user.click(screen.getByRole('button', { name: 'Registrar venda' }))
     expect(await screen.findByText('Número(s) já vendido(s): 5')).toBeInTheDocument()
     const path = m.upload.mock.calls[0][0]
-    expect(path).toMatch(/^[0-9a-f-]{36}\.png$/) // extensão pelos bytes, não pelo nome .jpeg
+    expect(path).toMatch(new RegExp(`^${RIFA}/[0-9a-f-]{36}\\.png$`)) // prefixo da rifa; extensão pelos bytes, não pelo nome .jpeg
     expect(m.upload.mock.calls[0][2]).toEqual({ contentType: 'image/png', upsert: false })
     expect(m.remove).toHaveBeenCalledWith([path])
     expect(onRegistrado).not.toHaveBeenCalled()
+  })
+
+  it('Pix válido envia com o prefixo da rifa e passa o mesmo caminho ao rpc', async () => {
+    const user = userEvent.setup()
+    render(<RegistroVenda rifaId={RIFA} total={320} vendedores={vendedores} onRegistrado={() => {}} />)
+    await preencher(user)
+    await user.upload(screen.getByLabelText(/comprovante/i), foto())
+    await user.click(screen.getByRole('button', { name: 'Registrar venda' }))
+    await waitFor(() => expect(m.rpc).toHaveBeenCalled())
+    const path = m.upload.mock.calls[0][0]
+    expect(path.startsWith(`${RIFA}/`)).toBe(true)
+    expect(m.rpc.mock.calls[0][1]).toMatchObject({ p_rifa: RIFA, p_pagamento: 'pix', p_comprovante_path: path })
+  })
+
+  it('rifa encerrada: aviso e registrar desabilitado', () => {
+    render(<RegistroVenda rifaId={RIFA} total={320} encerrada vendedores={vendedores} onRegistrado={() => {}} />)
+    expect(screen.getByText(/Rifa encerrada/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Registrar venda' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Registrar' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Escolher números/ })).toBeDisabled()
   })
 })
