@@ -123,6 +123,24 @@ describe('ColaboradoresRifa', () => {
     expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument()
   })
 
+  it('falha de rede ao gerar volta o botão e mostra erro', async () => {
+    render(<ColaboradoresRifa rifaId="r1" />)
+    await screen.findByText('dona@x.com · dono')
+    m.rpc.mockImplementation(() => Promise.reject(new Error('rede')))
+    await userEvent.click(screen.getByRole('button', { name: 'Convidar por link' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Falha de conexão')
+    expect(screen.getByRole('button', { name: 'Convidar por link' })).toBeEnabled()
+  })
+
+  it('link existente não chama gerar_link_convite', async () => {
+    render(<ColaboradoresRifa rifaId="r1" />)
+    await screen.findByText('dona@x.com · dono')
+    m.rpc.mockImplementation((fn: string) => Promise.resolve({ data: fn === 'link_convite' ? 'velho9' : null, error: null }))
+    await userEvent.click(screen.getByRole('button', { name: 'Convidar por link' }))
+    expect(((await screen.findByLabelText('Link')) as HTMLInputElement).value).toMatch(/#\/convite\/velho9$/)
+    expect(m.rpc).not.toHaveBeenCalledWith('gerar_link_convite', expect.anything())
+  })
+
   it('pedidos pendentes: aprovar e recusar', async () => {
     m.pedidos = [{ user_id: 'u9', email: 'quer@x.com' }]
     render(<ColaboradoresRifa rifaId="r1" />)
@@ -151,6 +169,8 @@ describe('ColaboradoresRifa', () => {
     expect(screen.queryByRole('list', { name: 'Membros' })).not.toBeInTheDocument()
     expect(screen.queryByRole('switch')).not.toBeInTheDocument()
     expect(m.rpc).not.toHaveBeenCalledWith('membros_rifa', expect.anything())
+    await userEvent.click(screen.getByRole('button', { name: 'Aprovar' }))
+    expect(await screen.findByText('quer@x.com agora é colaborador(a).')).toBeInTheDocument()
   })
 
   it('falha em pedidos ou no link não derruba membros e convites', async () => {

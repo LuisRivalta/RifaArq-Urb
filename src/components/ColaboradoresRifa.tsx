@@ -26,6 +26,9 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
   const botaoConvite = useRef<HTMLButtonElement>(null)
   const campoLink = useRef<HTMLInputElement>(null)
   const timerCopia = useRef<number>(0)
+  const timerEspera = useRef<number>(0)
+  const ativo = useRef(true)
+  const [ocupado, setOcupado] = useState(false)
   // Cada seção carrega e falha sozinha (ex.: migração ainda não rodada).
   const [falhaPedidos, setFalhaPedidos] = useState(false)
   const [falhaLink, setFalhaLink] = useState(false)
@@ -61,7 +64,14 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
       else d.setAttribute('open', '') // jsdom
     }
   }, [aberto])
-  useEffect(() => () => window.clearTimeout(timerCopia.current), [])
+  useEffect(() => {
+    ativo.current = true
+    return () => {
+      ativo.current = false
+      window.clearTimeout(timerCopia.current)
+      window.clearTimeout(timerEspera.current)
+    }
+  }, [])
 
   const linkConvite = token ? `${window.location.origin}${window.location.pathname}#/convite/${token}` : ''
 
@@ -71,17 +81,23 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
     setMsg(null)
     setAvisoModal(null)
     setCopiado(false)
-    const espera = new Promise((r) => setTimeout(r, 500))
+    const espera = new Promise((r) => (timerEspera.current = window.setTimeout(r, 500)))
     const obter = async () => {
       const atual = await supabase.rpc('link_convite', { p_rifa: rifaId })
       if (atual.error || atual.data) return atual
       return supabase.rpc('gerar_link_convite', { p_rifa: rifaId })
     }
-    const [{ data, error }] = await Promise.all([obter(), espera])
-    setGerando(false)
-    if (error || !data) return setMsg({ ok: false, texto: error?.message ?? 'Não foi possível gerar o link.' })
-    setToken(data as string)
-    setAberto(true)
+    try {
+      const [{ data, error }] = await Promise.all([obter(), espera])
+      if (!ativo.current) return
+      if (error || !data) return setMsg({ ok: false, texto: error?.message ?? 'Não foi possível gerar o link.' })
+      setToken(data as string)
+      setAberto(true)
+    } catch {
+      if (ativo.current) setMsg({ ok: false, texto: 'Falha de conexão. Tente de novo.' })
+    } finally {
+      if (ativo.current) setGerando(false)
+    }
   }
 
   function fechar() {
@@ -96,20 +112,36 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
 
   async function trocarLink() {
     if (!window.confirm('Trocar o link? O link atual deixa de funcionar.')) return
-    const { data, error } = await supabase.rpc('gerar_link_convite', { p_rifa: rifaId })
-    if (error) return setAvisoModal({ ok: false, texto: error.message })
-    setToken(data as string)
-    setCopiado(false)
-    setAvisoModal({ ok: true, texto: 'Link anterior desativado.' })
+    setOcupado(true)
+    try {
+      const { data, error } = await supabase.rpc('gerar_link_convite', { p_rifa: rifaId })
+      if (!ativo.current) return
+      if (error) return setAvisoModal({ ok: false, texto: error.message })
+      setToken(data as string)
+      setCopiado(false)
+      setAvisoModal({ ok: true, texto: 'Link anterior desativado.' })
+    } catch {
+      if (ativo.current) setAvisoModal({ ok: false, texto: 'Falha de conexão. Tente de novo.' })
+    } finally {
+      if (ativo.current) setOcupado(false)
+    }
   }
 
   async function desativarLink() {
     if (!window.confirm('Desativar o link? Ninguém mais consegue pedir entrada por ele.')) return
-    const { error } = await supabase.rpc('desativar_link_convite', { p_rifa: rifaId })
-    if (error) return setAvisoModal({ ok: false, texto: error.message })
-    setToken(null)
-    fechar()
-    setMsg({ ok: true, texto: 'Link desativado.' })
+    setOcupado(true)
+    try {
+      const { error } = await supabase.rpc('desativar_link_convite', { p_rifa: rifaId })
+      if (!ativo.current) return
+      if (error) return setAvisoModal({ ok: false, texto: error.message })
+      setToken(null)
+      fechar()
+      setMsg({ ok: true, texto: 'Link desativado.' })
+    } catch {
+      if (ativo.current) setAvisoModal({ ok: false, texto: 'Falha de conexão. Tente de novo.' })
+    } finally {
+      if (ativo.current) setOcupado(false)
+    }
   }
 
   async function copiarLink() {
@@ -167,7 +199,7 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
       <ul className="lista" aria-label="Pedidos pendentes">
         {pedidos.map((p) => (
           <li key={p.user_id} className="topo">
-            <span className="email-linha">{p.email}</span>
+            <span className="email-linha" title={p.email}>{p.email}</span>
             <span className="topo-acoes">
               <button className="primario" onClick={() => rodar('aprovar_pedido', { p_user: p.user_id }, `${p.email} agora é colaborador(a).`)}>
                 Aprovar
@@ -251,8 +283,8 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
                 <button type="button" className="secundario convite-copiar" onClick={compartilharLink}>Compartilhar</button>
               )}
               <div className="convite-rodape">
-                <button type="button" className="texto" onClick={trocarLink}>Trocar link</button>
-                <button type="button" className="texto" onClick={desativarLink}>Desativar link</button>
+                <button type="button" className="texto" onClick={trocarLink} disabled={ocupado}>Trocar link</button>
+                <button type="button" className="texto" onClick={desativarLink} disabled={ocupado}>Desativar link</button>
               </div>
             </div>
           </div>
@@ -276,7 +308,7 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
         <ul className="lista" aria-label="Membros">
           {membros.map((m) => (
             <li key={m.user_id} className="topo">
-              <span className="email-linha">{m.email} · {m.papel}</span>
+              <span className="email-linha" title={m.email}>{m.email} · {m.papel}</span>
               {m.papel !== 'dono' && (
                 <button
                   type="button"
@@ -318,7 +350,7 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
         <ul className="lista" aria-label="Convites pendentes">
           {convites.map((c) => (
             <li key={c} className="topo">
-              <span className="email-linha">{c}</span>
+              <span className="email-linha" title={c}>{c}</span>
               <button className="secundario" onClick={() => rodar('cancelar_convite', { p_email: c }, 'Convite cancelado.')}>
                 Cancelar
               </button>
