@@ -18,23 +18,27 @@ export default function Entrar() {
     e.preventDefault()
     setErro('')
     setEnviando(true)
-    const { data, error } =
-      modo === 'entrar'
-        ? await supabase.auth.signInWithPassword({ email, password: senha })
-        : await supabase.auth.signUp({ email, password: senha })
-    if (error || !data.session) {
-      setEnviando(false)
-      setErro(
+    try {
+      const { data, error } =
         modo === 'entrar'
-          ? 'E-mail ou senha incorretos.'
-          : error?.message.includes('registered')
-            ? 'Este e-mail já tem conta. Use a aba Entrar.'
-            : 'Não foi possível criar a conta. Confira o e-mail e use uma senha de pelo menos 6 caracteres.',
-      )
-      return
+          ? await supabase.auth.signInWithPassword({ email, password: senha })
+          : await supabase.auth.signUp({ email, password: senha })
+      if (!error && !data.session && modo === 'criar') return setErro('Conta criada. Confirme o e-mail e entre.')
+      if (error || !data.session)
+        return setErro(
+          modo === 'entrar'
+            ? 'E-mail ou senha incorretos.'
+            : error?.message.includes('registered')
+              ? 'Este e-mail já tem conta. Use a aba Entrar.'
+              : 'Não foi possível criar a conta. Confira o e-mail e use uma senha de pelo menos 6 caracteres.',
+        )
+      await supabase.rpc('aceitar_convites')
+      window.location.hash = destino()
+    } catch {
+      setErro('Sem conexão. Tente de novo em instantes.')
+    } finally {
+      setEnviando(false)
     }
-    await supabase.rpc('aceitar_convites')
-    window.location.hash = destino()
   }
 
   return (

@@ -33,4 +33,25 @@ describe('Entrar', () => {
     await vi.waitFor(() => expect(window.location.hash).toBe('#/r/abc/admin'))
     expect(rpc).toHaveBeenCalledWith('aceitar_convites')
   })
+  it('conta criada sem sessão pede confirmação do e-mail', async () => {
+    signUp.mockResolvedValueOnce({ data: { session: null }, error: null } as never)
+    window.location.hash = '#/entrar'
+    render(<Entrar />)
+    await userEvent.click(screen.getByRole('tab', { name: 'Criar conta' }))
+    await userEvent.type(screen.getByLabelText('E-mail'), 'a@b.com')
+    await userEvent.type(screen.getByLabelText('Senha'), '123456')
+    await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Conta criada. Confirme o e-mail e entre.')
+    expect(window.location.hash).toBe('#/entrar')
+  })
+  it('falha de rede libera o botão e mostra erro', async () => {
+    signIn.mockRejectedValueOnce(new Error('rede'))
+    window.location.hash = '#/entrar'
+    render(<Entrar />)
+    await userEvent.type(screen.getByLabelText('E-mail'), 'a@b.com')
+    await userEvent.type(screen.getByLabelText('Senha'), '123456')
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Entrar' })).toBeEnabled()
+  })
 })

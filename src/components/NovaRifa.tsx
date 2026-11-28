@@ -14,10 +14,15 @@ export function NovaRifa({ onCancelar }: { onCancelar: () => void }) {
     if (!Number.isInteger(n) || n < 1 || n > 10000) return setErro('A quantidade deve ser um número inteiro de 1 a 10000.')
     setErro('')
     setEnviando(true)
-    const { data, error } = await supabase.rpc('criar_rifa', { p_nome: nome.trim(), p_total: n })
-    setEnviando(false)
-    if (error || !data) return setErro('Não foi possível criar a rifa. Tente novamente.')
-    window.location.hash = `#/r/${data}/admin`
+    try {
+      const { data, error } = await supabase.rpc('criar_rifa', { p_nome: nome.trim(), p_total: n })
+      if (error || !data) return setErro('Não foi possível criar a rifa. Tente novamente.')
+      window.location.hash = `#/r/${data}/admin`
+    } catch {
+      setErro('Não foi possível criar a rifa. Tente novamente.')
+    } finally {
+      setEnviando(false)
+    }
   }
 
   return (

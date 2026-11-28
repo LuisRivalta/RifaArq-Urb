@@ -20,4 +20,10 @@ describe('lerRota', () => {
     expect(lerRota('#/xyz')).toEqual({ tipo: 'painel' })
     expect(lerRota('#/r/')).toEqual({ tipo: 'painel' })
   })
+  it('ignora barra final e maiúsculas no caminho', () => {
+    expect(lerRota('#/r/ABC-x1z/')).toEqual({ tipo: 'publica', codigo: 'abc-x1z' })
+    expect(lerRota('#/r/abc/Admin/')).toEqual({ tipo: 'admin', codigo: 'abc' })
+    expect(lerRota('#/Entrar/?voltar=X')).toEqual({ tipo: 'entrar' })
+    expect(lerRota('#/COMISSAO')).toEqual({ tipo: 'redirecionar', para: '#/r/natal-arq-urb/admin' })
+  })
 })

@@ -8,7 +8,7 @@ export type Rota =
 const NATAL = '#/r/natal-arq-urb'
 
 export function lerRota(hash: string): Rota {
-  const caminho = hash.split('?')[0]
+  const caminho = hash.split('?')[0].toLowerCase().replace(/(.)\/$/, '$1')
   if (caminho === '' || caminho === '#' || caminho === '#/') return { tipo: 'redirecionar', para: NATAL }
   if (caminho === '#/comissao') return { tipo: 'redirecionar', para: `${NATAL}/admin` }
   if (caminho === '#/entrar') return { tipo: 'entrar' }
