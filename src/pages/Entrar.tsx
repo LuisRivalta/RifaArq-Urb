@@ -8,9 +8,16 @@ function destino() {
   return voltar && voltar.startsWith('#/') ? voltar : '#/painel'
 }
 
+// Tela de transição: mensagem neutra, com o primeiro nome quando houver.
+export function saudacao(nome?: string) {
+  const primeiro = nome?.trim().split(/\s+/)[0]
+  return primeiro ? `Olá, ${primeiro}! Que bom ter você aqui.` : 'Olá! Que bom ter você aqui.'
+}
+
 export default function Entrar() {
   const [modo, setModo] = useState<'entrar' | 'criar'>('entrar')
   const [nome, setNome] = useState('')
+  const [boasVindas, setBoasVindas] = useState('')
   const [celular, setCelular] = useState('')
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
@@ -39,13 +46,22 @@ export default function Entrar() {
               : 'Não foi possível criar a conta. Use uma senha de pelo menos 6 caracteres.',
         )
       await supabase.rpc('aceitar_convites')
-      window.location.hash = destino()
+      setBoasVindas(saudacao(data.session.user?.user_metadata?.display_name))
+      const ir = destino()
+      setTimeout(() => (window.location.hash = ir), 1600)
     } catch {
       setErro('Sem conexão. Tente de novo em instantes.')
     } finally {
       setEnviando(false)
     }
   }
+
+  if (boasVindas)
+    return (
+      <main className="boas-vindas" role="status">
+        <h1>{boasVindas}</h1>
+      </main>
+    )
 
   return (
     <main className="pagina">

@@ -493,3 +493,12 @@ button.texto { border: 0; background: transparent; color: var(--suave); text-dec
 @media (max-width: 600px) {
   .modal.modal-convite { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: 16px 16px 0 0; border-width: 1px 0 0; }
 }
+
+.boas-vindas { min-height: 100vh; display: grid; place-items: center; padding: 24px; text-align: center; }
+.boas-vindas h1 {
+  margin: 0; max-width: 16ch; font: 700 clamp(2rem, 7vw, 3.5rem)/1.15 var(--fonte-titulo);
+  background: var(--degrade-texto); -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: chegar 0.7s ease-out both;
+}
+@keyframes chegar { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .boas-vindas h1 { animation: none; } }

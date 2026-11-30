@@ -3,15 +3,19 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 const rpc = vi.fn(() => Promise.resolve({ data: 0, error: null }))
-const signIn = vi.fn(() => Promise.resolve({ data: { session: {} }, error: null }))
+const signIn = vi.fn(() => Promise.resolve({ data: { session: { user: { user_metadata: { display_name: 'Luis Rivalta' } } } }, error: null }))
 const signUp = vi.fn(() => Promise.resolve({ data: { session: {} }, error: null }))
 vi.mock('../lib/supabase', () => ({
   supabase: { auth: { signInWithPassword: (...a: unknown[]) => signIn(...(a as [])), signUp: (...a: unknown[]) => signUp(...(a as [])) }, rpc: (...a: unknown[]) => rpc(...(a as [])) },
 }))
 
-import Entrar from './Entrar'
+import Entrar, { saudacao } from './Entrar'
 
 describe('Entrar', () => {
+  it('saudação neutra com o primeiro nome', () => {
+    expect(saudacao('Maria Luiza Souza')).toBe('Olá, Maria! Que bom ter você aqui.')
+    expect(saudacao(undefined)).toBe('Olá! Que bom ter você aqui.')
+  })
   it('entra, aceita convites e vai para o painel', async () => {
     window.location.hash = '#/entrar'
     render(<Entrar />)
@@ -19,7 +23,8 @@ describe('Entrar', () => {
     await userEvent.type(screen.getByLabelText('Senha'), '123456')
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
     expect(signIn).toHaveBeenCalledWith({ email: '5511998765432@tel.lotedasorte.app', password: '123456' })
-    await vi.waitFor(() => expect(window.location.hash).toBe('#/painel'))
+    expect(await screen.findByRole('status')).toHaveTextContent('Olá, Luis! Que bom ter você aqui.')
+    await vi.waitFor(() => expect(window.location.hash).toBe('#/painel'), { timeout: 3000 })
     expect(rpc).toHaveBeenCalledWith('aceitar_convites')
   })
   it('cria conta e volta para onde veio', async () => {
@@ -31,7 +36,7 @@ describe('Entrar', () => {
     await userEvent.type(screen.getByLabelText('Senha'), '123456')
     await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }))
     expect(signUp).toHaveBeenCalledWith({ email: '5511998765432@tel.lotedasorte.app', password: '123456', options: { data: { display_name: 'Ana Souza' } } })
-    await vi.waitFor(() => expect(window.location.hash).toBe('#/r/abc/admin'))
+    await vi.waitFor(() => expect(window.location.hash).toBe('#/r/abc/admin'), { timeout: 3000 })
     expect(rpc).toHaveBeenCalledWith('aceitar_convites')
   })
   it('conta criada sem sessão avisa para entrar', async () => {
