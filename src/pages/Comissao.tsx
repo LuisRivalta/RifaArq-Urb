@@ -121,6 +121,15 @@ export default function Comissao({ codigo = '' }: { codigo?: string }) {
     return (
       <main className="pagina">
         <p role="alert" className="aviso">Você não tem acesso a esta rifa.</p>
+        <div className="sem-acesso">
+          <p>Esta área é só para quem organiza a rifa. Para entrar na equipe:</p>
+          <ol>
+            <li>Peça ao dono da rifa o <b>link de convite</b> (fica em Colaboradores).</li>
+            <li>Abra o link logado(a) nesta conta e toque em <b>Pedir para entrar</b>.</li>
+            <li>Quando aprovarem, esta página abre normalmente.</li>
+          </ol>
+          <p className="vazio-texto">Se o dono adicionou você pelo celular, confira se entrou com esse mesmo número.</p>
+        </div>
         <p><a href="#/painel">← Minhas rifas</a></p>
       </main>
     )

@@ -31,7 +31,7 @@ describe('Publica', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Rifa de Natal Arq & Urb' })).toBeInTheDocument()
     expect(rpc).toHaveBeenCalledWith('rifa_publica', { p_codigo: 'natal-abc' })
     expect(document.title).toBe('Rifa de Natal Arq & Urb')
-    expect(screen.getByText('2 / 50')).toBeInTheDocument()
+    expect(screen.getByText('2 / 50 vendidos')).toBeInTheDocument()
     expect(screen.getAllByRole('listitem', { name: /^Número/ })).toHaveLength(50)
   })
   it('prêmios em ordem; sorteado mostra número e vendedor, nunca comprador', async () => {
@@ -46,7 +46,7 @@ describe('Publica', () => {
   })
   it('ranking no modal com prêmio por posição', async () => {
     render(<Publica codigo="natal-abc" />)
-    await screen.findByText('2 / 50')
+    await screen.findByText('2 / 50 vendidos')
     expect(screen.queryByText(/1º lugar/)).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Ver ranking' }))
     expect(await screen.findByText('1º lugar, Ana, 2 números, prêmio: R$ 50')).toBeInTheDocument()
@@ -95,7 +95,7 @@ describe('Publica', () => {
       gerar.mockClear()
       rpc.mockClear()
       render(<Publica codigo="natal-abc" />)
-      await screen.findByText('2 / 50')
+      await screen.findByText('2 / 50 vendidos')
       await act(() => vi.advanceTimersByTimeAsync(500))
       expect(gerar).toHaveBeenCalledTimes(1)
       await act(() => vi.advanceTimersByTimeAsync(31_000))

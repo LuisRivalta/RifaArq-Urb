@@ -14,6 +14,36 @@ type Rifa = {
   premios_ranking: { posicao: number; descricao: string }[]
 }
 
+// Conta de 0 até o valor quando ele chega; parado para quem pede menos movimento.
+function useContagem(alvo: number | null) {
+  const [v, setV] = useState(alvo ?? 0)
+  const feito = useRef(false)
+  useEffect(() => {
+    if (alvo == null) return
+    if (feito.current || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return setV(alvo)
+    feito.current = true
+    const t0 = performance.now()
+    let id = 0
+    const passo = (t: number) => {
+      const k = Math.min(1, (t - t0) / 900)
+      setV(Math.round(alvo * (1 - Math.pow(1 - k, 4))))
+      if (k < 1) id = requestAnimationFrame(passo)
+    }
+    id = requestAnimationFrame(passo)
+    return () => cancelAnimationFrame(id)
+  }, [alvo])
+  return v
+}
+
+function mostrarNumero(n: number) {
+  const el = document.getElementById(`lote-${n}`)
+  if (!el) return
+  el.scrollIntoView({ block: 'center', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  el.classList.remove('piscar')
+  void el.offsetWidth
+  el.classList.add('piscar')
+}
+
 export default function Publica({ codigo }: { codigo: string }) {
   // undefined = carregando; null = não existe
   const [rifa, setRifa] = useState<Rifa | null | undefined>(undefined)
@@ -76,6 +106,10 @@ export default function Publica({ codigo }: { codigo: string }) {
     botao.current?.focus()
   }
 
+  const livres = rifa && vendidos ? Array.from({ length: rifa.total }, (_, i) => i + 1).filter((n) => !vendidos.has(n)) : null
+  const faltam = useContagem(livres ? livres.length : null)
+  const MOSTRAR = 12
+
   if (rifa === null)
     return (
       <main className="pagina">
@@ -90,16 +124,43 @@ export default function Publica({ codigo }: { codigo: string }) {
   const primeiro = premiosRanking.find((p) => p.posicao === 1)
 
   return (
-    <main className="pagina">
-      <header className="topo">
-        <div>
-          <h1 className="nome">{rifa?.nome ?? 'Carregando…'}</h1>
-          <p className="sub">Lote da Sorte</p>
-        </div>
-        <div className="stat">
-          <b>{vendidos?.size ?? '–'} / {rifa?.total ?? '–'}</b>vendidos
-        </div>
+    <main className="pagina publica">
+      <header className="publica-topo">
+        <h1 className="nome">{rifa?.nome ?? 'Carregando…'}</h1>
+        <p className="sub">Lote da Sorte</p>
       </header>
+      {rifa && livres && (
+        <section className="faltam" aria-label="Números livres">
+          {livres.length > 0 ? (
+            <>
+              <p className="faltam-total">
+                <b aria-hidden="true">{faltam}</b>
+                <span>
+                  {livres.length === 1 ? 'número livre' : 'números livres'}
+                  <small>{vendidos!.size} / {rifa.total} vendidos</small>
+                </span>
+              </p>
+              <ul className="livres" aria-label="Alguns números livres">
+                {livres.slice(0, MOSTRAR).map((n, i) => (
+                  <li key={n} style={{ animationDelay: `${300 + i * 45}ms` }}>
+                    <button type="button" onClick={() => mostrarNumero(n)} aria-label={`Mostrar o número ${n} na grade`}>
+                      {n}
+                    </button>
+                  </li>
+                ))}
+                {livres.length > MOSTRAR && <li className="livres-mais">+{livres.length - MOSTRAR}</li>}
+              </ul>
+            </>
+          ) : (
+            <p className="faltam-total esgotado">
+              <b>Esgotada</b>
+              <span>
+                todos os {rifa.total} números vendidos
+              </span>
+            </p>
+          )}
+        </section>
+      )}
       {erro && (
         <p role="alert" className="aviso">
           Sem conexão. Mostrando os últimos dados; tentando de novo em instantes.
@@ -122,7 +183,7 @@ export default function Publica({ codigo }: { codigo: string }) {
       )}
       {rifa && <CompartilharRifa nome={rifa.nome} total={rifa.total} vendidos={vendidos} />}
       {rifa && vendidos ? (
-        <Grade vendidos={vendidos} total={rifa.total} />
+        <Grade vendidos={vendidos} total={rifa.total} contador={false} />
       ) : (
         <p className="contador" aria-busy="true">Carregando…</p>
       )}

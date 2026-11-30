@@ -13,6 +13,13 @@ describe('Grade', () => {
   })
 })
 
+describe('Grade sem contador', () => {
+  it('esconde o contador quando pedido', () => {
+    render(<Grade vendidos={new Set([1])} total={5} contador={false} />)
+    expect(screen.queryByText(/de 5 vendidos/)).not.toBeInTheDocument()
+  })
+})
+
 describe('Grade com total da rifa', () => {
   it('mostra 50 células', () => {
     render(<Grade vendidos={new Set([1])} total={50} />)

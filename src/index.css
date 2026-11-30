@@ -100,11 +100,10 @@ h3, .contador, caption { margin: 0 0 12px; font-size: 0.75rem; font-weight: 400;
   aspect-ratio: 1; display: grid; place-items: center; font-size: 0.8rem; border-radius: 8px;
   background: var(--degrade-botao); color: #fff; font-weight: 700; border: 1px solid transparent;
 }
-.lote.vendido { background: var(--vendido-bg); color: var(--vendido-texto); font-weight: 600; border-color: var(--borda); text-decoration: line-through; text-decoration-thickness: 1.5px; } /* risco na cor do texto: 4,91:1 claro, 6,98:1 escuro */
-.legenda { margin: 12px 0 0; font-size: 0.75rem; color: var(--suave); display: flex; gap: 14px; align-items: center; }
+.lote.vendido { background: var(--vendido-bg); color: var(--vendido-texto); font-weight: 500; border-color: transparent; } /* livre = cheio no degradê, vendido = plano: a forma distingue, não só a cor */
+.legenda { margin: 0; font-size: 0.75rem; color: var(--suave); display: flex; gap: 14px; align-items: center; }
 .legenda .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; background: var(--degrade-botao); border: 1px solid transparent; }
-.legenda .sw.vendido { background: var(--vendido-bg); border-color: var(--borda); position: relative; }
-.legenda .sw.vendido::after { content: ''; position: absolute; left: 2px; right: 2px; top: 50%; height: 1.5px; margin-top: -0.75px; background: var(--vendido-texto); }
+.legenda .sw.vendido { background: var(--vendido-bg); border-color: var(--borda); }
 .rodape-publico { display: flex; justify-content: center; margin-top: 8px; }
 .premios { background: var(--painel); border: 1px solid var(--borda); border-radius: 14px; padding: 16px 20px; }
 .premios h2 { margin: 0 0 8px; font: 500 1.2rem var(--fonte-titulo); }
@@ -522,3 +521,41 @@ button.texto { border: 0; background: transparent; color: var(--suave); text-dec
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--degrade); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
 ::-webkit-scrollbar-thumb:hover { border-width: 1px; }
+
+.sem-acesso { display: grid; gap: 8px; padding: 16px 18px; border: 1px solid var(--borda); border-radius: 12px; background: var(--painel); }
+.sem-acesso p, .sem-acesso ol { margin: 0; }
+.sem-acesso ol { padding-left: 1.2em; display: grid; gap: 4px; }
+
+/* Grade: legenda antes dos números */
+.grade-topo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; }
+.grade-topo .contador { margin: 0; }
+.lote { scroll-margin: 120px; }
+.lote.piscar { animation: piscar 1.4s ease-out; }
+@keyframes piscar { 0%, 40% { box-shadow: 0 0 0 4px var(--fundo-solido), 0 0 0 7px var(--realce); transform: scale(1.12); } 100% { box-shadow: 0 0 0 0 transparent; transform: none; } }
+
+/* Página pública: o que falta vender é o protagonista */
+.publica .sub, .publica button, .publica .contador { text-transform: none; letter-spacing: 0.02em; }
+.publica .sub { letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.7rem; }
+.publica-topo .nome { overflow-wrap: anywhere; }
+.publica-topo .sub { margin-top: 8px; }
+.faltam { display: grid; gap: 16px; }
+.faltam-total { margin: 0; display: flex; align-items: center; gap: 14px; }
+.faltam-total b {
+  font: 700 clamp(4.5rem, 22vw, 7rem)/0.85 var(--fonte-titulo); color: var(--destaque);
+  font-variant-numeric: lining-nums tabular-nums; letter-spacing: -0.03em;
+}
+.faltam-total span { display: grid; gap: 4px; font-size: 1.15rem; font-weight: 600; line-height: 1.2; }
+.faltam-total small { font-size: 0.85rem; font-weight: 400; color: var(--suave); }
+.faltam-total.esgotado b { font-size: clamp(2.6rem, 12vw, 4rem); }
+.livres { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.livres li { animation: surgir 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.livres button {
+  min-width: 52px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px;
+  background: var(--degrade-botao); color: #fff; font: 700 1rem var(--fonte); letter-spacing: 0;
+  font-variant-numeric: tabular-nums; box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--destaque) 70%, transparent);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.livres button:hover { transform: translateY(-2px); box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--destaque) 80%, transparent); }
+.livres-mais { display: grid; place-items: center; min-height: 44px; padding: 0 6px; color: var(--suave); font-weight: 600; }
+@keyframes surgir { from { transform: translateY(10px) scale(0.92); } to { transform: none; } } /* sem opacidade: o número nunca fica invisível */
+@media (prefers-reduced-motion: reduce) { .livres li, .lote.piscar { animation: none; } .livres button { transition: none; } }

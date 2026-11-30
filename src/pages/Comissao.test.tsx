@@ -93,6 +93,7 @@ describe('Comissao', () => {
     m.rifas = []
     render(<Comissao codigo="natal-abc" />)
     expect(await screen.findByText('Você não tem acesso a esta rifa.')).toBeInTheDocument()
+    expect(screen.getByText(/link de convite/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: '← Minhas rifas' })).toHaveAttribute('href', '#/painel')
   })
 
