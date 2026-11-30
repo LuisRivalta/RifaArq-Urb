@@ -7,22 +7,28 @@ type Venda = {
   comprador: string
   pagamento: 'pix' | 'dinheiro'
   comprovante_path: string | null
+  vendedor_id: number
   vendedores: { nome: string } | null
 }
 
 export function Vendas({ rifaId, encerrada }: { rifaId: string; encerrada?: boolean }) {
   const [vendas, setVendas] = useState<Venda[]>([])
+  const [vendedores, setVendedores] = useState<{ id: number; nome: string }[]>([])
   const [filtro, setFiltro] = useState('')
   const [erro, setErro] = useState('')
 
   const carregar = useCallback(async () => {
-    const { data, error } = await supabase
-      .from('vendas')
-      .select('id, numero, comprador, pagamento, comprovante_path, vendedores(nome)')
-      .eq('rifa_id', rifaId)
-      .order('numero')
+    const [{ data, error }, vs] = await Promise.all([
+      supabase
+        .from('vendas')
+        .select('id, numero, comprador, pagamento, comprovante_path, vendedor_id, vendedores(nome)')
+        .eq('rifa_id', rifaId)
+        .order('numero'),
+      supabase.from('vendedores').select('id, nome').eq('rifa_id', rifaId).order('nome'),
+    ])
     if (error) setErro(error.message)
     else setVendas((data as unknown as Venda[]) ?? [])
+    setVendedores((vs.data as { id: number; nome: string }[] | null) ?? [])
   }, [rifaId])
 
   useEffect(() => {
@@ -33,6 +39,15 @@ export function Vendas({ rifaId, encerrada }: { rifaId: string; encerrada?: bool
     const { data, error } = await supabase.storage.from('comprovantes').createSignedUrl(path, 60)
     if (error || !data) return setErro(error?.message ?? 'Não foi possível abrir o comprovante')
     window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
+  }
+
+  async function trocarVendedor(v: Venda, id: number) {
+    const nome = vendedores.find((x) => x.id === id)?.nome
+    if (!confirm(`Passar o número ${v.numero} de ${v.vendedores?.nome} para ${nome}?`)) return
+    const { error } = await supabase.rpc('trocar_vendedor_venda', { p_venda: v.id, p_vendedor_id: id })
+    if (error) return setErro(error.message)
+    setErro('')
+    carregar()
   }
 
   async function desfazer(v: Venda) {
@@ -81,7 +96,21 @@ export function Vendas({ rifaId, encerrada }: { rifaId: string; encerrada?: bool
           {lista.map((v) => (
             <tr key={v.id}>
               <td data-rotulo="Nº">{v.numero}</td>
-              <td data-rotulo="Vendedor">{v.vendedores?.nome}</td>
+              <td data-rotulo="Vendedor">
+                {vendedores.length > 1 ? (
+                  <select
+                    aria-label={`Vendedor do número ${v.numero}`}
+                    value={v.vendedor_id}
+                    onChange={(e) => trocarVendedor(v, Number(e.target.value))}
+                  >
+                    {vendedores.map((x) => (
+                      <option key={x.id} value={x.id}>{x.nome}</option>
+                    ))}
+                  </select>
+                ) : (
+                  v.vendedores?.nome
+                )}
+              </td>
               <td data-rotulo="Comprador">{v.comprador}</td>
               <td data-rotulo="Comprovante">
                 {v.pagamento === 'pix' && v.comprovante_path ? (

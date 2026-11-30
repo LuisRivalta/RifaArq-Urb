@@ -5,14 +5,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const m = vi.hoisted(() => ({ rpc: vi.fn(), remove: vi.fn(), eq: vi.fn() }))
 const venda = {
   id: 1, numero: 5, comprador: 'Beto', pagamento: 'pix', comprovante_path: 'r1/a.png',
-  vendedores: { nome: 'Ana' },
+  vendedor_id: 10, vendedores: { nome: 'Ana' },
 }
+const VENDEDORES = [{ id: 10, nome: 'Ana' }, { id: 11, nome: 'Caio' }]
 vi.mock('../lib/supabase', () => ({
   supabase: {
     rpc: m.rpc,
     storage: { from: () => ({ remove: m.remove }) },
-    from: () => ({
-      select: () => ({ eq: (c: string, v: unknown) => (m.eq(c, v), { order: () => Promise.resolve({ data: [venda], error: null }) }) }),
+    from: (t: string) => ({
+      select: () => ({
+        eq: (c: string, v: unknown) => (
+          m.eq(c, v), { order: () => Promise.resolve({ data: t === 'vendedores' ? VENDEDORES : [venda], error: null }) }
+        ),
+      }),
     }),
   },
 }))
@@ -25,6 +30,16 @@ beforeEach(() => {
 })
 
 describe('Vendas', () => {
+  it('troca o vendedor da venda', async () => {
+    m.rpc.mockResolvedValue({ data: null, error: null })
+    render(<Vendas rifaId="r1" />)
+    const campo = await screen.findByLabelText('Vendedor do número 5')
+    await waitFor(() => expect(campo).toHaveValue('10'))
+    await userEvent.selectOptions(campo, '11')
+    expect(window.confirm).toHaveBeenCalledWith('Passar o número 5 de Ana para Caio?')
+    expect(m.rpc).toHaveBeenCalledWith('trocar_vendedor_venda', { p_venda: 1, p_vendedor_id: 11 })
+  })
+
   it('filtra pela rifa, desfaz via rpc e apaga o arquivo devolvido', async () => {
     m.rpc.mockResolvedValue({ data: 'r1/a.png', error: null })
     render(<Vendas rifaId="r1" />)
