@@ -26,6 +26,15 @@ export function Vendedores({
     onMudou()
   }
 
+  async function renomear(v: { id: number; nome: string }) {
+    const novo = window.prompt(`Novo nome para ${v.nome}:`, v.nome)?.trim()
+    if (!novo || novo === v.nome) return
+    const { error } = await supabase.from('vendedores').update({ nome: novo }).eq('id', v.id)
+    if (error) return setErro(error.code === '23505' ? 'Já existe um vendedor com esse nome' : error.message)
+    setErro('')
+    onMudou()
+  }
+
   return (
     <section>
       <form className="form linha" onSubmit={adicionar}>
@@ -42,7 +51,12 @@ export function Vendedores({
       )}
       <ul className="lista">
         {vendedores.map((v) => (
-          <li key={v.id}>{v.nome}</li>
+          <li key={v.id} className="topo">
+            <span>{v.nome}</span>
+            <button type="button" className="secundario" onClick={() => renomear(v)} aria-label={`Editar nome de ${v.nome}`}>
+              Editar nome
+            </button>
+          </li>
         ))}
       </ul>
     </section>
