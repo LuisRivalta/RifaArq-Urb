@@ -10,6 +10,7 @@ function destino() {
 
 export default function Entrar() {
   const [modo, setModo] = useState<'entrar' | 'criar'>('entrar')
+  const [nome, setNome] = useState('')
   const [celular, setCelular] = useState('')
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
@@ -20,12 +21,14 @@ export default function Entrar() {
     setErro('')
     const email = paraLogin(celular)
     if (!email) return setErro('Informe um celular com DDD.')
+    const nomeLimpo = nome.trim().replace(/\s+/g, ' ')
+    if (modo === 'criar' && nomeLimpo.split(' ').length < 2) return setErro('Informe seu nome completo.')
     setEnviando(true)
     try {
       const { data, error } =
         modo === 'entrar'
           ? await supabase.auth.signInWithPassword({ email, password: senha })
-          : await supabase.auth.signUp({ email, password: senha })
+          : await supabase.auth.signUp({ email, password: senha, options: { data: { display_name: nomeLimpo } } })
       if (!error && !data.session && modo === 'criar') return setErro('Conta criada. Agora é só entrar.')
       if (error || !data.session)
         return setErro(
@@ -57,6 +60,12 @@ export default function Entrar() {
             Criar conta
           </button>
         </div>
+        {modo === 'criar' && (
+          <label>
+            Nome completo
+            <input value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" required />
+          </label>
+        )}
         <label>
           Celular
           <input

@@ -41,6 +41,13 @@ describe('ColaboradoresRifa', () => {
     expect(screen.getByText(/Dica: peça para a pessoa criar a conta antes/)).toBeInTheDocument()
   })
 
+  it('mostra o nome junto do celular', async () => {
+    MEMBROS.push({ user_id: 'u3', email: '5516981313293@tel.lotedasorte.app', papel: 'colaborador', nome: 'Malu Silva' } as never)
+    render(<ColaboradoresRifa rifaId="r1" />)
+    expect(await screen.findByText('Malu Silva · (16) 98131-3293 · colaborador')).toBeInTheDocument()
+    MEMBROS.pop()
+  })
+
   it('convidar: celular inválido, adicionado e convite guardado', async () => {
     render(<ColaboradoresRifa rifaId="r1" />)
     const campo = screen.getByLabelText('Celular')
