@@ -114,7 +114,8 @@ export default function Publica({ codigo }: { codigo: string }) {
 
   const livres = rifa && vendidos ? Array.from({ length: rifa.total }, (_, i) => i + 1).filter((n) => !vendidos.has(n)) : null
   const faltam = useContagem(livres ? livres.length : null)
-  const MOSTRAR = 12
+  const [todosLivres, setTodosLivres] = useState(false)
+  const MOSTRAR = todosLivres ? Infinity : 12
 
   if (rifa === null)
     return (
@@ -168,7 +169,13 @@ export default function Publica({ codigo }: { codigo: string }) {
                     </button>
                   </li>
                 ))}
-                {livres.length > MOSTRAR && <li className="livres-mais">+{livres.length - MOSTRAR}</li>}
+                {livres.length > MOSTRAR && (
+                  <li className="livres-mais">
+                    <button type="button" onClick={() => setTodosLivres(true)} aria-label={`Ver mais ${livres.length - MOSTRAR} números livres`}>
+                      +{livres.length - MOSTRAR}
+                    </button>
+                  </li>
+                )}
               </ul>
             </>
           ) : (

@@ -66,6 +66,13 @@ describe('Publica', () => {
     expect(await screen.findByRole('dialog')).toHaveTextContent('Duda')
     rpc.mockResolvedValue({ data: rifa, error: null })
   })
+  it('+N mostra todos os números livres', async () => {
+    render(<Publica codigo="natal-abc" />)
+    const lista = await screen.findByRole('list', { name: 'Alguns números livres' })
+    expect(within(lista).getAllByRole('button')).toHaveLength(13)
+    await userEvent.click(screen.getByRole('button', { name: 'Ver mais 36 números livres' }))
+    expect(within(lista).getAllByRole('button')).toHaveLength(48)
+  })
   it('acesso discreto à área do organizador da rifa', async () => {
     render(<Publica codigo="natal-abc" />)
     expect(await screen.findByRole('link', { name: 'Área do organizador' })).toHaveAttribute('href', '#/r/natal-abc/admin')

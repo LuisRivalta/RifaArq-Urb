@@ -100,10 +100,11 @@ h3, .contador, caption { margin: 0 0 12px; font-size: 0.75rem; font-weight: 400;
   aspect-ratio: 1; display: grid; place-items: center; font-size: 0.8rem; border-radius: 8px;
   background: var(--degrade-botao); color: #fff; font-weight: 700; border: 1px solid transparent;
 }
-.lote.vendido { background: var(--vendido-bg); color: var(--vendido-texto); font-weight: 500; border-color: transparent; } /* livre = cheio no degradê, vendido = plano: a forma distingue, não só a cor */
+.lote.vendido { background: var(--vendido-bg); color: var(--vendido-texto); font-weight: 500; border-color: transparent; text-decoration: line-through; text-decoration-thickness: 1.5px; } /* risco na cor do texto: 4,91:1 claro, 6,98:1 escuro */
 .legenda { margin: 0; font-size: 0.75rem; color: var(--suave); display: flex; gap: 14px; align-items: center; }
 .legenda .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; background: var(--degrade-botao); border: 1px solid transparent; }
-.legenda .sw.vendido { background: var(--vendido-bg); border-color: var(--borda); }
+.legenda .sw.vendido { background: var(--vendido-bg); border-color: var(--borda); position: relative; }
+.legenda .sw.vendido::after { content: ''; position: absolute; left: 2px; right: 2px; top: 50%; height: 1.5px; margin-top: -0.75px; background: var(--vendido-texto); }
 .rodape-publico { display: flex; justify-content: center; margin-top: 8px; }
 .premios { background: var(--painel); border: 1px solid var(--borda); border-radius: 14px; padding: 16px 20px; }
 .premios h2 { margin: 0 0 8px; font: 500 1.2rem var(--fonte-titulo); }
@@ -556,7 +557,8 @@ button.texto { border: 0; background: transparent; color: var(--suave); text-dec
   transition: transform 0.15s, box-shadow 0.15s;
 }
 .livres button:hover { transform: translateY(-2px); box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--destaque) 80%, transparent); }
-.livres-mais { display: grid; place-items: center; min-height: 44px; padding: 0 6px; color: var(--suave); font-weight: 600; }
+.livres .livres-mais button { background: transparent; color: var(--realce); box-shadow: inset 0 0 0 1.5px currentColor; }
+.livres .livres-mais button:hover { box-shadow: inset 0 0 0 2px currentColor; }
 @keyframes surgir { from { transform: translateY(10px) scale(0.92); } to { transform: none; } } /* sem opacidade: o número nunca fica invisível */
 @media (prefers-reduced-motion: reduce) { .livres li, .lote.piscar { animation: none; } .livres button { transition: none; } }
 
