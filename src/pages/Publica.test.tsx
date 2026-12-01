@@ -24,6 +24,9 @@ const rpc = vi.fn((..._a: unknown[]) => Promise.resolve({ data: rifa as unknown,
 vi.mock('../lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => rpc(...a) } }))
 
 const gerar = vi.fn((..._a: unknown[]) => Promise.resolve(new Blob(['x'])))
+const animar = vi.fn((..._a: unknown[]) => Promise.resolve(() => {}))
+vi.mock('../lib/animacaoSorteio', () => ({ animarSorteio: (...a: unknown[]) => animar(...a) }))
+
 vi.mock('../lib/imagemRifa', () => ({ gerarImagemRifa: (...a: unknown[]) => gerar(...a) }))
 
 import Publica from './Publica'
@@ -124,6 +127,23 @@ describe('Publica', () => {
       expect(rpc.mock.calls.length).toBeGreaterThanOrEqual(2)
       expect(gerar).toHaveBeenCalledTimes(1)
     } finally {
+      vi.useRealTimers()
+    }
+  })
+  it('ganhador novo numa atualização dispara a revelação; o já sorteado não', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      animar.mockClear()
+      render(<Publica codigo="natal-abc" />)
+      await screen.findByText('2 / 50 vendidos')
+      expect(animar).not.toHaveBeenCalled()
+      const premios = rifa.premios.map((p) => (p.ordem === 2 ? { ...p, numero: 3, vendedor: 'Ana' } : p))
+      rpc.mockResolvedValue({ data: { ...rifa, premios }, error: null })
+      await act(() => vi.advanceTimersByTimeAsync(16_000))
+      expect(animar).toHaveBeenCalledTimes(1)
+      expect(animar.mock.calls[0][0]).toMatchObject({ vencedor: 3, candidatos: [3], titulo: '2º prêmio · Vale-presente' })
+    } finally {
+      rpc.mockResolvedValue({ data: rifa, error: null })
       vi.useRealTimers()
     }
   })

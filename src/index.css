@@ -577,3 +577,22 @@ textarea { resize: vertical; line-height: 1.4; }
 .ranking-inline .modal-sub { margin: 4px 0 0; }
 .ranking-inline .podio { margin-bottom: 16px; }
 .ranking-completo { display: block; width: 100%; min-height: 44px; margin-top: 12px; }
+
+/* Sorteio: grade que se apaga e tela de vitória */
+.lote.fora { background: var(--vendido-bg); color: color-mix(in srgb, var(--vendido-texto) 45%, transparent); border-color: transparent; }
+.lote.vence { background: var(--degrade); color: var(--fundo-solido); text-decoration: none; box-shadow: 0 0 0 3px var(--fundo-solido), 0 0 0 6px var(--realce); position: relative; z-index: 1; }
+.vitoria {
+  position: fixed; inset: 0; z-index: 60; cursor: pointer; overflow: hidden; outline: none;
+  background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--realce) 28%, transparent), color-mix(in srgb, var(--fundo-solido) 94%, transparent) 60%);
+}
+.vitoria-titulo, .vitoria-detalhe { position: absolute; left: 16px; right: 16px; margin: 0; text-align: center; }
+.vitoria-titulo { top: calc(50% - min(110px, 27.5vw) - 64px); font: 700 1.3rem var(--fonte-titulo); color: var(--texto); }
+.vitoria-detalhe { top: calc(50% + min(110px, 27.5vw) + 24px); color: var(--suave); font-size: 0.95rem; }
+.vitoria-dica { position: absolute; left: 0; right: 0; bottom: 28px; margin: 0; text-align: center; font-size: 0.85rem; color: var(--suave); }
+.voador {
+  position: absolute; display: grid; place-items: center; border-radius: 50%; pointer-events: none;
+  background: linear-gradient(var(--fundo-solido), var(--fundo-solido)) padding-box, var(--degrade) border-box; border: 5px solid transparent;
+  font-family: var(--fonte-titulo); font-weight: 700; color: var(--destaque); font-variant-numeric: lining-nums tabular-nums;
+}
+.vitoria-anel { position: absolute; border-radius: 50%; border: 3px solid var(--realce); pointer-events: none; }
+.vitoria-faisca { position: absolute; border-radius: 50%; pointer-events: none; }

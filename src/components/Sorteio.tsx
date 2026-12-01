@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { animarSorteio } from '../lib/animacaoSorteio'
 
 type Premio = { id: number; ordem: number; descricao: string }
 type Ganhador = { premio_id: number; vendas: { numero: number; comprador: string; vendedores: { nome: string } | null } }
 type Resultado = { premio: string; ordem: number; numero: number; vendedor: string | null; comprador: string }
-
-const DURACAO_MS = 2500
 
 type Props = { rifaId: string; dono: boolean; onSorteou?: () => void }
 
@@ -14,13 +13,12 @@ export function Sorteio({ rifaId, dono, onSorteou }: Props) {
   const [ganhadores, setGanhadores] = useState<Map<number, Ganhador['vendas']>>(new Map())
   const [numeros, setNumeros] = useState<number[]>([])
   const [pronto, setPronto] = useState(false)
-  const [girando, setGirando] = useState<number | null>(null)
+  const [girando, setGirando] = useState<number[] | null>(null)
   const [ultimo, setUltimo] = useState<Resultado | null>(null)
   const [erro, setErro] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [erroCarga, setErroCarga] = useState('')
   const travado = useRef(false)
-  const timer = useRef<number>(0)
 
   const carregar = useCallback(async () => {
     const [p, s, v] = await Promise.all([
@@ -43,7 +41,6 @@ export function Sorteio({ rifaId, dono, onSorteou }: Props) {
 
   useEffect(() => {
     carregar()
-    return () => window.clearInterval(timer.current)
   }, [carregar])
 
   const proximo = premios.find((p) => !ganhadores.has(p.id))
@@ -60,7 +57,6 @@ export function Sorteio({ rifaId, dono, onSorteou }: Props) {
       return
     travado.current = true
     setEnviando(true)
-    window.clearInterval(timer.current)
     setErro('')
     setUltimo(null)
     // O vencedor é escolhido e gravado no banco antes da animação; a animação é só visual.
@@ -76,20 +72,24 @@ export function Sorteio({ rifaId, dono, onSorteou }: Props) {
       return fim()
     }
     const r = data as Resultado
-    const animar = restantes.length > 0 && window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches
-    if (!animar) {
+    if (restantes.length === 0) {
       setUltimo(r)
       return fim()
     }
-    const t0 = Date.now()
-    timer.current = window.setInterval(() => {
-      if (Date.now() - t0 >= DURACAO_MS) {
-        window.clearInterval(timer.current)
-        setGirando(null)
-        setUltimo(r)
-        fim()
-      } else setGirando(restantes[Math.floor(Math.random() * restantes.length)])
-    }, 90)
+    // a grade com os concorrentes aparece e se apaga até sobrar o vencedor
+    const candidatos = [...restantes].sort((a, b) => a - b)
+    setGirando(candidatos)
+    await new Promise((ok) => requestAnimationFrame(() => ok(null)))
+    await animarSorteio({
+      candidatos,
+      vencedor: r.numero,
+      celula: (n) => document.getElementById(`sorteio-${n}`),
+      titulo: `${r.ordem}º prêmio · ${r.premio}`,
+      detalhe: [r.comprador && `Comprador: ${r.comprador}`, r.vendedor && `Vendedor: ${r.vendedor}`].filter(Boolean).join(' · '),
+    })
+    setGirando(null)
+    setUltimo(r)
+    fim()
   }
 
   if (!pronto) return null
@@ -114,7 +114,15 @@ export function Sorteio({ rifaId, dono, onSorteou }: Props) {
           )
         })}
       </ol>
-      {girando !== null && <p className="girando" aria-live="off">{girando}</p>}
+      {girando && (
+        <ol className="grade" aria-hidden="true">
+          {girando.map((n) => (
+            <li key={n} id={`sorteio-${n}`} className="lote vendido">
+              {n}
+            </li>
+          ))}
+        </ol>
+      )}
       {ultimo && (
         <div role="status">
           <p className="sorteado">

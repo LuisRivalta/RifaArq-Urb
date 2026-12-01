@@ -4,6 +4,7 @@ import { Ranking } from '../components/Ranking'
 import { CompartilharRifa } from '../components/CompartilharRifa'
 import { supabase } from '../lib/supabase'
 import { mesmoConjunto } from '../lib/numeros'
+import { animarSorteio } from '../lib/animacaoSorteio'
 
 type Rifa = {
   nome: string
@@ -59,6 +60,32 @@ export default function Publica({ codigo }: { codigo: string }) {
   const botao = useRef<HTMLButtonElement>(null)
   const [aberto, setAberto] = useState(false)
 
+  // Ganhador novo entre uma atualização e outra: quem acompanha pelo link vê o sorteio acontecer.
+  const sorteadosAntes = useRef<Map<number, number> | null>(null)
+  const revelando = useRef(false)
+  function revelarNovo(r: Rifa | null) {
+    const agora = new Map((r?.premios ?? []).filter((p) => p.numero != null).map((p) => [p.ordem, p.numero as number]))
+    const antes = sorteadosAntes.current
+    sorteadosAntes.current = agora
+    if (!r || !antes || revelando.current) return
+    const novo = (r.premios ?? []).find((p) => p.numero != null && !antes.has(p.ordem))
+    if (!novo) return
+    revelando.current = true
+    const jaSairam = new Set(antes.values())
+    // espera a grade da nova atualização ser desenhada
+    setTimeout(async () => {
+      const limpar = await animarSorteio({
+        candidatos: (r.vendidos ?? []).filter((n) => !jaSairam.has(n)),
+        vencedor: novo.numero as number,
+        celula: (n) => document.getElementById(`lote-${n}`),
+        titulo: `${novo.ordem}º prêmio · ${novo.descricao}`,
+        detalhe: novo.vendedor ? `Vendido por ${novo.vendedor}` : undefined,
+      })
+      limpar()
+      revelando.current = false
+    }, 50)
+  }
+
   useEffect(() => {
     let vivo = true
     async function carregar() {
@@ -67,6 +94,7 @@ export default function Publica({ codigo }: { codigo: string }) {
         if (error) throw error
         if (!vivo) return
         const r = data as Rifa | null
+        revelarNovo(r)
         setRifa(r)
         if (r) {
           const novo = new Set(r.vendidos ?? [])
@@ -78,7 +106,7 @@ export default function Publica({ codigo }: { codigo: string }) {
       }
     }
     carregar()
-    const id = setInterval(carregar, 30_000)
+    const id = setInterval(carregar, 15_000)
     return () => {
       vivo = false
       clearInterval(id)
