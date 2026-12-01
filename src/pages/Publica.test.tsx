@@ -76,6 +76,10 @@ describe('Publica', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ver mais 36 números livres' }))
     expect(within(lista).getAllByRole('button')).toHaveLength(48)
   })
+  it('convida a criar a própria rifa', async () => {
+    render(<Publica codigo="natal-abc" />)
+    expect(await screen.findByRole('link', { name: 'Criar minha rifa' })).toHaveAttribute('href', '#/entrar')
+  })
   it('acesso discreto à área do organizador da rifa', async () => {
     render(<Publica codigo="natal-abc" />)
     expect(await screen.findByRole('link', { name: 'Área do organizador' })).toHaveAttribute('href', '#/r/natal-abc/admin')

@@ -135,8 +135,12 @@ export async function gerarImagemRifa(
   c.font = `400 22px ${corpo}`
   c.fillText(
     `Atualizado em ${doisDig(d.getDate())}/${doisDig(d.getMonth() + 1)}/${d.getFullYear()} ${doisDig(d.getHours())}:${doisDig(d.getMinutes())}`,
-    L / 2, H - 60,
+    L / 2, H - 76,
   )
+  c.globalAlpha = 0.75
+  c.font = `400 20px ${corpo}`
+  c.fillText('Site feito por Luis Gustavo Rivalta · @luis_rivalta', L / 2, H - 38)
+  c.globalAlpha = 1
 
   return new Promise((ok, falha) =>
     canvas.toBlob((b) => (b ? ok(b) : falha(new Error('Falha ao gerar imagem'))), 'image/png'),

@@ -596,3 +596,23 @@ textarea { resize: vertical; line-height: 1.4; }
 }
 .vitoria-anel { position: absolute; border-radius: 50%; border: 3px solid var(--realce); pointer-events: none; }
 .vitoria-faisca { position: absolute; border-radius: 50%; pointer-events: none; }
+
+/* Crédito no rodapé de todas as páginas */
+.credito { max-width: 1000px; margin: 24px auto 0; padding: 24px 20px calc(32px + env(safe-area-inset-bottom)); text-align: center; border-top: 1px solid var(--borda); display: grid; gap: 8px; justify-items: center; }
+.credito p { margin: 0; }
+.credito-chamada { font: 600 1.05rem var(--fonte-titulo); color: var(--texto); }
+.credito-nome { font-size: 0.85rem; color: var(--suave); }
+.credito-nome b { color: var(--texto); }
+.credito-links { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; font-size: 0.85rem; }
+.credito-links a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--texto); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--realce) 60%, transparent); overflow-wrap: anywhere; }
+.credito-links a:hover { text-decoration-color: var(--realce); }
+.credito-links a.credito-whats { padding: 0 16px; border-radius: 999px; background: #1a7f45; color: #fff; text-decoration: none; font-weight: 600; }
+.credito-links a.credito-whats:hover { background: #156b3a; }
+body:has(.barra) .credito { padding-bottom: 110px; }
+
+/* Chamada para criar rifa (divulgação do próprio site) */
+.crie-rifa { display: grid; gap: 10px; justify-items: start; padding: 22px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--realce) 35%, var(--borda)); background: color-mix(in srgb, var(--realce) 7%, var(--painel)); }
+.crie-rifa h2 { margin: 0; font: 600 1.3rem var(--fonte-titulo); }
+.crie-rifa p { margin: 0; color: var(--suave); max-width: 52ch; }
+.crie-rifa-botao { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 10px; background: var(--degrade-botao); color: #fff; font-weight: 700; text-decoration: none; }
+.crie-rifa-botao:hover { filter: brightness(1.1); }
