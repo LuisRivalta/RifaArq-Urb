@@ -22,6 +22,7 @@ vi.mock('../lib/supabase', () => ({
         delete: () => ((c.op = 'delete'), m.chamadas.push(c), q),
         eq: (k: string, v: unknown) => (c.eq.push(k, v), q),
         order: () => q,
+        maybeSingle: () => q,
         then: (ok: (r: unknown) => void) => {
           const msg = m.erroEm?.(c) ?? null
           ok({ data: c.op === 'select' ? m.dados[t] ?? [] : null, error: msg ? { message: msg } : null })
@@ -49,7 +50,10 @@ beforeEach(() => {
 
 describe('ConfiguracoesRifa', () => {
   it('salva nome e quantidade e mostra erro do banco', async () => {
-    m.rpc.mockResolvedValueOnce({ error: { message: 'Já existem números vendidos acima de 10' } }).mockResolvedValueOnce({ error: null })
+    m.rpc
+      .mockResolvedValueOnce({ error: { message: 'Já existem números vendidos acima de 10' } })
+      .mockResolvedValueOnce({ error: null })
+      .mockResolvedValueOnce({ error: null })
     render(<ConfiguracoesRifa {...props} />)
     const qtd = screen.getByLabelText('Quantidade de números')
     await userEvent.clear(qtd)
@@ -60,6 +64,17 @@ describe('ConfiguracoesRifa', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Salvar dados' }))
     expect(await screen.findByText('Dados salvos.')).toBeInTheDocument()
     expect(props.onMudou).toHaveBeenCalledTimes(1)
+    expect(m.rpc).toHaveBeenCalledWith('salvar_info_rifa', { p_rifa: 'r1', p_preco_centavos: null, p_data_sorteio: null, p_como_comprar: '' })
+  })
+
+  it('preço em reais vira centavos', async () => {
+    m.rpc.mockResolvedValue({ error: null })
+    render(<ConfiguracoesRifa {...props} />)
+    await userEvent.type(screen.getByLabelText('Preço por número (R$, opcional)'), '12,50')
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar dados' }))
+    await waitFor(() =>
+      expect(m.rpc).toHaveBeenCalledWith('salvar_info_rifa', expect.objectContaining({ p_preco_centavos: 1250 })),
+    )
   })
 
   it('prêmios: adicionar, editar, remover e mover; sorteado travado', async () => {

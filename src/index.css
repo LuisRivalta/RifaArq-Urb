@@ -119,11 +119,11 @@ button.discreto { font-size: 0.8rem; padding: 6px 14px; min-height: 0; }
 label { display: grid; gap: 6px; font-size: 0.7rem; font-weight: 600; color: var(--suave); }
 .form label.linha, .form.linha { display: flex; align-items: end; gap: 10px; }
 .form label.linha { align-items: center; }
-input:not([type='checkbox']), select {
+input:not([type='checkbox']), select, textarea {
   font: 1rem var(--fonte); letter-spacing: 0; text-transform: none; width: 100%;
   padding: 10px 12px; border: 1px solid var(--borda); border-radius: 10px; background: var(--celula); color: var(--texto);
 }
-input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--realce); outline-offset: 2px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--realce); outline-offset: 2px; }
 button {
   font: 700 0.75rem var(--fonte); padding: 10px 18px; border: 1px solid var(--borda); border-radius: 10px;
   background: transparent; color: var(--realce); cursor: pointer;
@@ -391,7 +391,7 @@ button.escolha-botao:hover { border-color: var(--realce); color: var(--realce); 
 .ranking-qtd { font-weight: 700; color: var(--realce); font-size: 0.9rem; }
 .ranking-barra { grid-column: 3 / 5; height: 4px; border-radius: 999px; background: var(--borda); overflow: hidden; }
 .ranking-barra > span { display: block; height: 100%; border-radius: inherit; background: var(--degrade-botao); transform-origin: left; animation: crescer 560ms ease-out both; }
-@keyframes subir { from { opacity: 0; transform: translateY(24px); } }
+@keyframes subir { from { transform: translateY(24px); } } /* sem opacidade: o pódio nunca fica invisível */
 @keyframes crescer { from { transform: scaleX(0); } }
 @media (max-width: 400px) {
   .podio { gap: 4px; }
@@ -559,3 +559,19 @@ button.texto { border: 0; background: transparent; color: var(--suave); text-dec
 .livres-mais { display: grid; place-items: center; min-height: 44px; padding: 0 6px; color: var(--suave); font-weight: 600; }
 @keyframes surgir { from { transform: translateY(10px) scale(0.92); } to { transform: none; } } /* sem opacidade: o número nunca fica invisível */
 @media (prefers-reduced-motion: reduce) { .livres li, .lote.piscar { animation: none; } .livres button { transition: none; } }
+
+/* Faixa de preço e data, e o fechamento para quem compra */
+.info-rifa { margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--suave); font-size: 0.95rem; }
+.info-rifa b { color: var(--texto); font-weight: 700; font-variant-numeric: tabular-nums; }
+.info-rifa span + span::before { content: ''; display: inline-block; width: 4px; height: 4px; margin: 0 14px 3px -10px; border-radius: 50%; background: var(--realce); }
+.como-comprar { padding: 20px; border-radius: 14px; background: var(--painel); border: 1px solid var(--borda); }
+.como-comprar h2 { margin: 0 0 6px; font: 600 1.3rem var(--fonte-titulo); }
+.como-comprar p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; max-width: 65ch; }
+textarea { resize: vertical; line-height: 1.4; }
+
+/* Pódio direto na página pública */
+.ranking-inline { padding: 20px; border-radius: 14px; background: var(--painel); border: 1px solid var(--borda); }
+.ranking-inline h2 { margin: 0; font: 600 1.3rem var(--fonte-titulo); }
+.ranking-inline .modal-sub { margin: 4px 0 0; }
+.ranking-inline .podio { margin-bottom: 16px; }
+.ranking-completo { display: block; width: 100%; min-height: 44px; margin-top: 12px; }

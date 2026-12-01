@@ -16,6 +16,9 @@ const rifa = {
     { ordem: 1, descricao: 'Cesta de Natal', numero: 7, vendedor: 'Ana' },
   ],
   premios_ranking: [{ posicao: 1, descricao: 'R$ 50' }],
+  preco_centavos: 1000,
+  data_sorteio: '2026-12-20',
+  como_comprar: 'Fale com quem te mandou o link.',
 }
 const rpc = vi.fn((..._a: unknown[]) => Promise.resolve({ data: rifa as unknown, error: null }))
 vi.mock('../lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => rpc(...a) } }))
@@ -26,6 +29,12 @@ vi.mock('../lib/imagemRifa', () => ({ gerarImagemRifa: (...a: unknown[]) => gera
 import Publica from './Publica'
 
 describe('Publica', () => {
+  it('mostra preço, data do sorteio e como comprar', async () => {
+    render(<Publica codigo="natal-abc" />)
+    expect(await screen.findByText('R$ 10,00')).toBeInTheDocument()
+    expect(screen.getByText('20 de dezembro')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Como comprar' })).toHaveTextContent('Fale com quem te mandou o link.')
+  })
   it('carrega a rifa pelo código, com nome como título e total da rifa', async () => {
     render(<Publica codigo="natal-abc" />)
     expect(await screen.findByRole('heading', { level: 1, name: 'Rifa de Natal Arq & Urb' })).toBeInTheDocument()
@@ -44,12 +53,18 @@ describe('Publica', () => {
     expect(itens[1]).not.toHaveTextContent('Nº')
     expect(screen.queryByText(/comprador/i)).not.toBeInTheDocument()
   })
-  it('ranking no modal com prêmio por posição', async () => {
+  it('pódio direto na página com prêmio por posição', async () => {
     render(<Publica codigo="natal-abc" />)
-    await screen.findByText('2 / 50 vendidos')
-    expect(screen.queryByText(/1º lugar/)).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Ver ranking' }))
     expect(await screen.findByText('1º lugar, Ana, 2 números, prêmio: R$ 50')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Ver ranking completo' })).not.toBeInTheDocument()
+  })
+  it('mais de 3 vendedores: ranking completo no modal', async () => {
+    const ranking = ['Ana', 'Bia', 'Caio', 'Duda'].map((vendedor, i) => ({ vendedor, quantidade: 9 - i }))
+    rpc.mockResolvedValue({ data: { ...rifa, ranking }, error: null })
+    render(<Publica codigo="natal-abc" />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Ver ranking completo' }))
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Duda')
+    rpc.mockResolvedValue({ data: rifa, error: null })
   })
   it('acesso discreto à área do organizador da rifa', async () => {
     render(<Publica codigo="natal-abc" />)

@@ -12,7 +12,10 @@ create table public.rifas (
   criada_por uuid not null references auth.users,
   criada_em timestamptz not null default now(),
   encerrada_em timestamptz,
-  convite_token text unique -- null = sem link de convite
+  convite_token text unique, -- null = sem link de convite
+  preco_centavos int check (preco_centavos >= 0),         -- opcional, mostrado na página pública
+  data_sorteio date,                                      -- opcional
+  como_comprar text check (char_length(como_comprar) <= 300) -- opcional
 );
 
 create table public.rifa_membros (
@@ -250,6 +253,25 @@ begin
 end;
 $$;
 
+create or replace function public.salvar_info_rifa(
+  p_rifa uuid, p_preco_centavos int, p_data_sorteio date, p_como_comprar text
+) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.exigir_dono(p_rifa);
+  if p_preco_centavos is not null and p_preco_centavos < 0 then raise exception 'O preço não pode ser negativo.'; end if;
+  if char_length(p_como_comprar) > 300 then raise exception 'O texto de como comprar deve ter até 300 caracteres.'; end if;
+  update public.rifas
+     set preco_centavos = p_preco_centavos,
+         data_sorteio = p_data_sorteio,
+         como_comprar = nullif(btrim(p_como_comprar), '')
+   where id = p_rifa;
+end;
+$$;
+
+revoke all on function public.salvar_info_rifa(uuid, int, date, text) from public, anon, authenticated;
+grant execute on function public.salvar_info_rifa(uuid, int, date, text) to authenticated;
+
 -- Devolve os caminhos de comprovantes para o cliente apagar do bucket.
 create or replace function public.excluir_rifa(p_rifa uuid, p_confirmacao text) returns setof text
 language plpgsql security definer set search_path = public as $$
@@ -300,6 +322,9 @@ language sql stable security definer set search_path = public as $$
     'nome', r.nome,
     'total', r.total_numeros,
     'encerrada', r.encerrada_em is not null,
+    'preco_centavos', r.preco_centavos,
+    'data_sorteio', r.data_sorteio,
+    'como_comprar', r.como_comprar,
     'vendidos', coalesce((select json_agg(v.numero order by v.numero)
                             from public.vendas v where v.rifa_id = r.id), '[]'::json),
     'ranking', coalesce((select json_agg(json_build_object('vendedor', x.nome, 'quantidade', x.qtd)

@@ -12,7 +12,13 @@ type Rifa = {
   ranking: { vendedor: string; quantidade: number }[]
   premios: { ordem: number; descricao: string; numero?: number | null; vendedor?: string | null }[]
   premios_ranking: { posicao: number; descricao: string }[]
+  preco_centavos?: number | null
+  data_sorteio?: string | null
+  como_comprar?: string | null
 }
+
+const reais = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+const dataBR = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })
 
 // Conta de 0 até o valor quando ele chega; parado para quem pede menos movimento.
 function useContagem(alvo: number | null) {
@@ -128,6 +134,20 @@ export default function Publica({ codigo }: { codigo: string }) {
       <header className="publica-topo">
         <h1 className="nome">{rifa?.nome ?? 'Carregando…'}</h1>
         <p className="sub">Lote da Sorte</p>
+        {rifa && (rifa.preco_centavos != null || rifa.data_sorteio) && (
+          <p className="info-rifa">
+            {rifa.preco_centavos != null && (
+              <span>
+                <b>{reais(rifa.preco_centavos)}</b> o número
+              </span>
+            )}
+            {rifa.data_sorteio && (
+              <span>
+                Sorteio em <b>{dataBR(rifa.data_sorteio)}</b>
+              </span>
+            )}
+          </p>
+        )}
       </header>
       {rifa && livres && (
         <section className="faltam" aria-label="Números livres">
@@ -181,18 +201,30 @@ export default function Publica({ codigo }: { codigo: string }) {
           </ol>
         </section>
       )}
+      {rifa && (
+        <section className="ranking-inline" aria-labelledby="ranking-inline-titulo">
+          <h2 id="ranking-inline-titulo">Ranking de vendedores</h2>
+          {primeiro && <p className="modal-sub">Quem vender mais leva {primeiro.descricao}</p>}
+          <Ranking linhas={rifa.ranking ?? []} premios={premiosRanking} soPodio />
+          {(rifa.ranking ?? []).length > 3 && (
+            <button type="button" ref={botao} className="secundario ranking-completo" onClick={() => setAberto(true)}>
+              Ver ranking completo
+            </button>
+          )}
+        </section>
+      )}
       {rifa && <CompartilharRifa nome={rifa.nome} total={rifa.total} vendidos={vendidos} />}
       {rifa && vendidos ? (
         <Grade vendidos={vendidos} total={rifa.total} contador={false} />
       ) : (
         <p className="contador" aria-busy="true">Carregando…</p>
       )}
-      {rifa && (
-        <div className="rodape-publico">
-          <button type="button" ref={botao} className="secundario discreto" onClick={() => setAberto(true)}>
-            Ver ranking
-          </button>
-        </div>
+
+      {rifa?.como_comprar && (
+        <section className="como-comprar" aria-labelledby="como-comprar-titulo">
+          <h2 id="como-comprar-titulo">Como comprar</h2>
+          <p>{rifa.como_comprar}</p>
+        </section>
       )}
       <a href={`#/r/${codigo}/admin`} className="acesso-comissao">
         <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false">

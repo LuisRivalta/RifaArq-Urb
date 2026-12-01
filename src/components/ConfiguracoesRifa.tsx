@@ -8,6 +8,9 @@ export function ConfiguracoesRifa({ rifaId, codigo, nome, total, onMudou }: Prop
   const [nomeEd, setNomeEd] = useState(nome)
   const [totalEd, setTotalEd] = useState(String(total))
   const [msgDados, setMsgDados] = useState<{ ok: boolean; texto: string } | null>(null)
+  const [preco, setPreco] = useState('')
+  const [dataSorteio, setDataSorteio] = useState('')
+  const [comoComprar, setComoComprar] = useState('')
 
   const [premios, setPremios] = useState<Item[]>([])
   const [carregado, setCarregado] = useState(false)
@@ -26,11 +29,18 @@ export function ConfiguracoesRifa({ rifaId, codigo, nome, total, onMudou }: Prop
   const link = `${window.location.origin}${window.location.pathname}#/r/${codigo}`
 
   const carregar = useCallback(async () => {
-    const [p, s, r] = await Promise.all([
+    const [p, s, r, info] = await Promise.all([
       supabase.from('premios').select('id, ordem, descricao').eq('rifa_id', rifaId).order('ordem'),
       supabase.from('sorteios').select('premio_id').eq('rifa_id', rifaId),
       supabase.from('premios_ranking').select('posicao, descricao').eq('rifa_id', rifaId).order('posicao'),
+      supabase.from('rifas').select('preco_centavos, data_sorteio, como_comprar').eq('id', rifaId).maybeSingle(),
     ])
+    const i = info.data as { preco_centavos: number | null; data_sorteio: string | null; como_comprar: string | null } | null
+    if (i) {
+      setPreco(i.preco_centavos == null ? '' : (i.preco_centavos / 100).toFixed(2))
+      setDataSorteio(i.data_sorteio ?? '')
+      setComoComprar(i.como_comprar ?? '')
+    }
     const falha = p.error ?? s.error ?? r.error
     setCarregado(false)
     if (falha) return setMsgPremios({ ok: false, texto: 'Não foi possível carregar: ' + falha.message })
@@ -53,8 +63,17 @@ export function ConfiguracoesRifa({ rifaId, codigo, nome, total, onMudou }: Prop
 
   async function salvarDados(e: FormEvent) {
     e.preventDefault()
+    const centavos = preco.trim() === '' ? null : Math.round(Number(preco.replace(',', '.')) * 100)
+    if (centavos != null && !(centavos >= 0)) return setMsgDados({ ok: false, texto: 'Informe um preço válido, por exemplo 10,00.' })
     const { error } = await supabase.rpc('atualizar_rifa', { p_rifa: rifaId, p_nome: nomeEd, p_total: Number(totalEd) })
     if (error) return setMsgDados({ ok: false, texto: error.message })
+    const info = await supabase.rpc('salvar_info_rifa', {
+      p_rifa: rifaId,
+      p_preco_centavos: centavos,
+      p_data_sorteio: dataSorteio || null,
+      p_como_comprar: comoComprar,
+    })
+    if (info.error) return setMsgDados({ ok: false, texto: info.error.message })
     setMsgDados({ ok: true, texto: 'Dados salvos.' })
     onMudou()
   }
@@ -129,6 +148,24 @@ export function ConfiguracoesRifa({ rifaId, codigo, nome, total, onMudou }: Prop
         <label>
           Quantidade de números
           <input type="number" min={1} value={totalEd} onChange={(e) => setTotalEd(e.target.value)} />
+        </label>
+        <label>
+          Preço por número (R$, opcional)
+          <input inputMode="decimal" placeholder="10,00" value={preco} onChange={(e) => setPreco(e.target.value)} />
+        </label>
+        <label>
+          Data do sorteio (opcional)
+          <input type="date" value={dataSorteio} onChange={(e) => setDataSorteio(e.target.value)} />
+        </label>
+        <label>
+          Como comprar (opcional)
+          <textarea
+            rows={3}
+            maxLength={300}
+            placeholder="Ex.: fale com quem te mandou o link ou chame no WhatsApp (16) 99999-9999"
+            value={comoComprar}
+            onChange={(e) => setComoComprar(e.target.value)}
+          />
         </label>
         <Msg m={msgDados} />
         <div><button type="submit" className="primario">Salvar dados</button></div>

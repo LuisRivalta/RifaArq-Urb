@@ -13,7 +13,15 @@ const Coroa = () => (
   </svg>
 )
 
-export function Ranking({ linhas, premios = [] }: { linhas: Linha[]; premios?: { posicao: number; descricao: string }[] }) {
+export function Ranking({
+  linhas,
+  premios = [],
+  soPodio = false,
+}: {
+  linhas: Linha[]
+  premios?: { posicao: number; descricao: string }[]
+  soPodio?: boolean
+}) {
   const premio = (p: number) => premios.find((x) => x.posicao === p)?.descricao
   const comVendas = linhas.filter((l) => l.quantidade > 0)
   if (comVendas.length === 0)
@@ -60,7 +68,7 @@ export function Ranking({ linhas, premios = [] }: { linhas: Linha[]; premios?: {
           </li>
         ))}
       </ol>
-      {resto.length > 0 && (
+      {!soPodio && resto.length > 0 && (
         <>
           <h3 className="sr-only">Demais colocados</h3>
           <ol className="ranking-lista">
