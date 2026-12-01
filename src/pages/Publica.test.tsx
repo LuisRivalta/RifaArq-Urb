@@ -33,6 +33,7 @@ import Publica from './Publica'
 
 describe('Publica', () => {
   it('mostra preço, data do sorteio e como comprar', async () => {
+    rpc.mockResolvedValueOnce({ data: { ...rifa, encerrada: false }, error: null })
     render(<Publica codigo="natal-abc" />)
     expect(await screen.findByText('R$ 10,00')).toBeInTheDocument()
     expect(screen.getByText('20 de dezembro')).toBeInTheDocument()
@@ -79,6 +80,13 @@ describe('Publica', () => {
   it('convida a criar a própria rifa', async () => {
     render(<Publica codigo="natal-abc" />)
     expect(await screen.findByRole('link', { name: 'Criar minha rifa' })).toHaveAttribute('href', '#/entrar')
+  })
+  it('encerrada: grade recolhida, aviso do sorteio ao vivo e sem como comprar', async () => {
+    render(<Publica codigo="natal-abc" />)
+    expect(await screen.findByText('Ver todos os 50 números')).toBeInTheDocument()
+    expect(screen.getByText('O sorteio aparece aqui ao vivo.')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Como comprar' })).not.toBeInTheDocument()
+    expect(screen.getByText(/ao vivo · atualizado/)).toBeInTheDocument()
   })
   it('acesso discreto à área do organizador da rifa', async () => {
     render(<Publica codigo="natal-abc" />)

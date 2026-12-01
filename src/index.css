@@ -576,7 +576,7 @@ textarea { resize: vertical; line-height: 1.4; }
 .ranking-inline h2 { margin: 0; font: 600 1.3rem var(--fonte-titulo); }
 .ranking-inline .modal-sub { margin: 4px 0 0; }
 .ranking-inline .podio { margin-bottom: 16px; }
-.ranking-completo { display: block; width: 100%; min-height: 44px; margin-top: 12px; }
+.ranking-completo { display: block; width: 100%; min-height: 44px; margin-top: 24px; }
 
 /* Sorteio: grade que se apaga e tela de vitória */
 .lote.fora { background: var(--vendido-bg); color: color-mix(in srgb, var(--vendido-texto) 45%, transparent); border-color: transparent; }
@@ -616,3 +616,20 @@ body:has(.barra) .credito { padding-bottom: 110px; }
 .crie-rifa p { margin: 0; color: var(--suave); max-width: 52ch; }
 .crie-rifa-botao { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 10px; background: var(--degrade-botao); color: #fff; font-weight: 700; text-decoration: none; }
 .crie-rifa-botao:hover { filter: brightness(1.1); }
+
+/* Selo ao vivo, aviso do sorteio e grade recolhida */
+.ao-vivo { margin: 10px 0 0; display: inline-flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--suave); font-variant-numeric: tabular-nums; }
+.ao-vivo-ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 60%, transparent); animation: pulso 2s ease-out infinite; }
+.ao-vivo.parado .ao-vivo-ponto { background: var(--erro); animation: none; }
+@keyframes pulso { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 60%, transparent); } 70%, 100% { box-shadow: 0 0 0 8px transparent; } }
+.sorteio-ao-vivo { margin: 0; padding: 14px 18px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--realce) 40%, var(--borda)); background: color-mix(in srgb, var(--realce) 8%, var(--painel)); }
+.sorteio-ao-vivo b { color: var(--destaque); }
+.grade-recolhida > summary { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--borda); background: var(--painel); cursor: pointer; font-weight: 600; list-style: none; }
+.grade-recolhida > summary::-webkit-details-marker { display: none; }
+.grade-recolhida > summary::after { content: ''; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg) translateY(-2px); transition: transform 0.2s; }
+.grade-recolhida[open] > summary { margin-bottom: 16px; }
+.grade-recolhida[open] > summary::after { transform: rotate(-135deg) translateY(-2px); }
+@media (prefers-reduced-motion: reduce) { .ao-vivo-ponto { animation: none; } }
+
+/* Pódio: nome em até duas linhas no celular */
+.podio-nome { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; overflow-wrap: anywhere; }

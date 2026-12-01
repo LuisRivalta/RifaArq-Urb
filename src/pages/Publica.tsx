@@ -13,6 +13,7 @@ type Rifa = {
   ranking: { vendedor: string; quantidade: number }[]
   premios: { ordem: number; descricao: string; numero?: number | null; vendedor?: string | null }[]
   premios_ranking: { posicao: number; descricao: string }[]
+  encerrada?: boolean
   preco_centavos?: number | null
   data_sorteio?: string | null
   como_comprar?: string | null
@@ -51,6 +52,23 @@ function mostrarNumero(n: number) {
   el.classList.add('piscar')
 }
 
+// Selo "ao vivo": só ele re-renderiza a cada segundo, não a página inteira.
+function AoVivo({ desde, erro }: { desde: number | null; erro: boolean }) {
+  const [agora, setAgora] = useState(() => Date.now())
+  useEffect(() => {
+    const id = setInterval(() => setAgora(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [])
+  if (desde == null) return null
+  const s = Math.max(0, Math.round((agora - desde) / 1000))
+  return (
+    <p className={`ao-vivo${erro ? ' parado' : ''}`}>
+      <span className="ao-vivo-ponto" aria-hidden="true" />
+      {erro ? 'sem conexão' : 'ao vivo'} · atualizado {s < 5 ? 'agora' : `há ${s} s`}
+    </p>
+  )
+}
+
 export default function Publica({ codigo }: { codigo: string }) {
   // undefined = carregando; null = não existe
   const [rifa, setRifa] = useState<Rifa | null | undefined>(undefined)
@@ -59,6 +77,8 @@ export default function Publica({ codigo }: { codigo: string }) {
   const dialogo = useRef<HTMLDialogElement>(null)
   const botao = useRef<HTMLButtonElement>(null)
   const [aberto, setAberto] = useState(false)
+  const [atualizado, setAtualizado] = useState<number | null>(null)
+  const [gradeAberta, setGradeAberta] = useState(false)
 
   // Ganhador novo entre uma atualização e outra: quem acompanha pelo link vê o sorteio acontecer.
   const sorteadosAntes = useRef<Map<number, number> | null>(null)
@@ -71,6 +91,7 @@ export default function Publica({ codigo }: { codigo: string }) {
     const novo = (r.premios ?? []).find((p) => p.numero != null && !antes.has(p.ordem))
     if (!novo) return
     revelando.current = true
+    setGradeAberta(true)
     const jaSairam = new Set(antes.values())
     // espera a grade da nova atualização ser desenhada
     setTimeout(async () => {
@@ -83,7 +104,7 @@ export default function Publica({ codigo }: { codigo: string }) {
       })
       limpar()
       revelando.current = false
-    }, 50)
+    }, 200)
   }
 
   useEffect(() => {
@@ -101,6 +122,7 @@ export default function Publica({ codigo }: { codigo: string }) {
           setVendidos((a) => (mesmoConjunto(a, novo) ? a : novo))
         }
         setErro(false)
+        setAtualizado(Date.now())
       } catch {
         if (vivo) setErro(true)
       }
@@ -157,12 +179,15 @@ export default function Publica({ codigo }: { codigo: string }) {
   const premios = [...(rifa?.premios ?? [])].sort((a, b) => a.ordem - b.ordem)
   const premiosRanking = rifa?.premios_ranking ?? []
   const primeiro = premiosRanking.find((p) => p.posicao === 1)
+  const fechada = !!rifa && (rifa.encerrada || livres?.length === 0)
+  const sorteioPendente = premios.some((p) => p.numero == null)
 
   return (
     <main className="pagina publica">
       <header className="publica-topo">
         <h1 className="nome">{rifa?.nome ?? 'Carregando…'}</h1>
         <p className="sub">Lote da Sorte</p>
+        {rifa && <AoVivo desde={atualizado} erro={erro} />}
         {rifa && (rifa.preco_centavos != null || rifa.data_sorteio) && (
           <p className="info-rifa">
             {rifa.preco_centavos != null && (
@@ -216,6 +241,18 @@ export default function Publica({ codigo }: { codigo: string }) {
           )}
         </section>
       )}
+      {rifa?.como_comprar && !fechada && (
+        <section className="como-comprar" aria-labelledby="como-comprar-titulo">
+          <h2 id="como-comprar-titulo">Como comprar</h2>
+          <p>{rifa.como_comprar}</p>
+        </section>
+      )}
+      {rifa && fechada && sorteioPendente && premios.length > 0 && (
+        <p className="sorteio-ao-vivo">
+          <b>O sorteio aparece aqui ao vivo.</b> Deixe esta página aberta
+          {rifa.data_sorteio ? ` no dia ${dataBR(rifa.data_sorteio)}` : ''} para ver o número sair.
+        </p>
+      )}
       {erro && (
         <p role="alert" className="aviso">
           Sem conexão. Mostrando os últimos dados; tentando de novo em instantes.
@@ -250,17 +287,18 @@ export default function Publica({ codigo }: { codigo: string }) {
       )}
       {rifa && <CompartilharRifa nome={rifa.nome} total={rifa.total} vendidos={vendidos} />}
       {rifa && vendidos ? (
-        <Grade vendidos={vendidos} total={rifa.total} contador={false} />
+        fechada ? (
+          <details className="grade-recolhida" open={gradeAberta} onToggle={(e) => setGradeAberta(e.currentTarget.open)}>
+            <summary>Ver todos os {rifa.total} números</summary>
+            <Grade vendidos={vendidos} total={rifa.total} contador={false} />
+          </details>
+        ) : (
+          <Grade vendidos={vendidos} total={rifa.total} contador={false} />
+        )
       ) : (
         <p className="contador" aria-busy="true">Carregando…</p>
       )}
 
-      {rifa?.como_comprar && (
-        <section className="como-comprar" aria-labelledby="como-comprar-titulo">
-          <h2 id="como-comprar-titulo">Como comprar</h2>
-          <p>{rifa.como_comprar}</p>
-        </section>
-      )}
       <section className="crie-rifa" aria-labelledby="crie-rifa-titulo">
         <h2 id="crie-rifa-titulo">Vai fazer uma rifa?</h2>
         <p>Venda por vendedor, ranking, comprovante do Pix e sorteio ao vivo num link só. É grátis.</p>
