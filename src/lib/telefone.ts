@@ -5,9 +5,10 @@ const DOMINIO = '@tel.lotedasorte.app'
 export function paraLogin(valor: string): string | null {
   const v = valor.trim()
   if (v.includes('@')) return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) ? v.toLowerCase() : null
-  let d = v.replace(/\D/g, '')
+  // zeros à esquerda vêm do jeito de discar (0 11..., 0055 11...)
+  let d = v.replace(/\D/g, '').replace(/^0+/, '')
   if (d.length === 10 || d.length === 11) d = '55' + d
-  return d.length >= 12 && d.length <= 13 ? d + DOMINIO : null
+  return (d.length === 12 || d.length === 13) && d.startsWith('55') ? d + DOMINIO : null
 }
 
 export function mostrar(email: string): string {
