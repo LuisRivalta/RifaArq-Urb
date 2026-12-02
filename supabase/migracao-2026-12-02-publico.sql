@@ -419,4 +419,8 @@ create policy comprovantes_insert on storage.objects for insert to authenticated
   with check (bucket_id = 'comprovantes' and public.comprovante_permitido(name)
               and public.comprovante_na_cota(name));
 
+-- ============================================================ configurações: membros leem preço, data e como comprar
+-- (já públicos em rifa_publica; a tela de Configurações lia direto e falhava sem esta permissão)
+grant select (preco_centavos, data_sorteio, como_comprar) on public.rifas to authenticated;
+
 commit;

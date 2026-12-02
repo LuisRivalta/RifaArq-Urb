@@ -41,7 +41,7 @@ export function ConfiguracoesRifa({ rifaId, codigo, nome, total, onMudou }: Prop
       setDataSorteio(i.data_sorteio ?? '')
       setComoComprar(i.como_comprar ?? '')
     }
-    const falha = p.error ?? s.error ?? r.error
+    const falha = p.error ?? s.error ?? r.error ?? info.error
     setCarregado(false)
     if (falha) return setMsgPremios({ ok: false, texto: 'Não foi possível carregar: ' + falha.message })
     const sorteados = new Set(((s.data as { premio_id: number }[] | null) ?? []).map((x) => x.premio_id))
@@ -69,17 +69,26 @@ export function ConfiguracoesRifa({ rifaId, codigo, nome, total, onMudou }: Prop
       return setMsgDados({ ok: false, texto: 'A quantidade deve ser um número inteiro de 1 a 5000.' })
     const centavos = preco.trim() === '' ? null : Math.round(Number(preco.replace(',', '.')) * 100)
     if (centavos != null && !(centavos >= 0)) return setMsgDados({ ok: false, texto: 'Informe um preço válido, por exemplo 10,00.' })
-    const { error } = await supabase.rpc('atualizar_rifa', { p_rifa: rifaId, p_nome: nomeEd, p_total: n })
-    if (error) return setMsgDados({ ok: false, texto: error.message })
-    const info = await supabase.rpc('salvar_info_rifa', {
-      p_rifa: rifaId,
-      p_preco_centavos: centavos,
-      p_data_sorteio: dataSorteio || null,
-      p_como_comprar: comoComprar,
-    })
-    if (info.error) return setMsgDados({ ok: false, texto: info.error.message })
+    try {
+      const { error } = await supabase.rpc('atualizar_rifa', { p_rifa: rifaId, p_nome: nomeEd, p_total: n })
+      if (error) return setMsgDados({ ok: false, texto: error.message })
+    } catch {
+      return setMsgDados({ ok: false, texto: 'Falha de conexão. Nada foi salvo; tente de novo.' })
+    }
+    onMudou() // nome e quantidade já valem, mesmo se a segunda parte falhar
+    const parcial = 'Nome e quantidade salvos, mas preço, data e como comprar não. Tente salvar de novo.'
+    try {
+      const info = await supabase.rpc('salvar_info_rifa', {
+        p_rifa: rifaId,
+        p_preco_centavos: centavos,
+        p_data_sorteio: dataSorteio || null,
+        p_como_comprar: comoComprar,
+      })
+      if (info.error) return setMsgDados({ ok: false, texto: `${parcial} (${info.error.message})` })
+    } catch {
+      return setMsgDados({ ok: false, texto: parcial })
+    }
     setMsgDados({ ok: true, texto: 'Dados salvos.' })
-    onMudou()
   }
 
   function mover(i: number, d: -1 | 1) {
@@ -172,7 +181,7 @@ export function ConfiguracoesRifa({ rifaId, codigo, nome, total, onMudou }: Prop
           />
         </label>
         <Msg m={msgDados} />
-        <div><button type="submit" className="primario">Salvar dados</button></div>
+        <div><button type="submit" className="primario" disabled={!carregado}>Salvar dados</button></div>
       </form>
 
       <div className="bloco">

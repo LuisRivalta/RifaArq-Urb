@@ -41,6 +41,20 @@ describe('ColaboradoresRifa', () => {
     expect(screen.getByText(/Dica: peça para a pessoa criar a conta antes/)).toBeInTheDocument()
   })
 
+  it('ação em andamento trava os botões e falha de rede vira aviso', async () => {
+    m.pedidos = [{ user_id: 'u9', email: 'p@x.com' }]
+    render(<ColaboradoresRifa rifaId="r1" />)
+    const aprovar = await screen.findByRole('button', { name: 'Aprovar' })
+    let falhar = (_e: Error) => {}
+    m.rpc.mockImplementationOnce(() => new Promise((_ok, erro) => (falhar = erro)))
+    await userEvent.click(aprovar)
+    expect(aprovar).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Recusar' })).toBeDisabled()
+    falhar(new Error('rede'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Falha de conexão. Tente de novo.')
+    expect(screen.getByRole('button', { name: 'Aprovar' })).toBeEnabled()
+  })
+
   it('mostra o nome junto do celular', async () => {
     MEMBROS.push({ user_id: 'u3', email: '5516981313293@tel.lotedasorte.app', papel: 'colaborador', nome: 'Malu Silva' } as never)
     render(<ColaboradoresRifa rifaId="r1" />)

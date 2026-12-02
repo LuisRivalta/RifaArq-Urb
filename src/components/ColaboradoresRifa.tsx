@@ -32,6 +32,8 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
   const timerEspera = useRef<number>(0)
   const ativo = useRef(true)
   const [ocupado, setOcupado] = useState(false)
+  const [rodando, setRodando] = useState(false)
+  const pedidoLink = useRef(0) // fechar o modal descarta a abertura que ainda estava a caminho
   // Cada seção carrega e falha sozinha (ex.: migração ainda não rodada).
   const [falhaPedidos, setFalhaPedidos] = useState(false)
   const [falhaLink, setFalhaLink] = useState(false)
@@ -84,6 +86,7 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
     setMsg(null)
     setAvisoModal(null)
     setCopiado(false)
+    const meu = ++pedidoLink.current
     const espera = new Promise((r) => (timerEspera.current = window.setTimeout(r, 500)))
     const obter = async () => {
       const atual = await supabase.rpc('link_convite', { p_rifa: rifaId })
@@ -92,7 +95,7 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
     }
     try {
       const [{ data, error }] = await Promise.all([obter(), espera])
-      if (!ativo.current) return
+      if (!ativo.current || meu !== pedidoLink.current) return
       if (error || !data) return setMsg({ ok: false, texto: error?.message ?? 'Não foi possível gerar o link.' })
       setToken(data as string)
       setAberto(true)
@@ -104,6 +107,7 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
   }
 
   function fechar() {
+    pedidoLink.current++
     const d = dialogo.current
     if (d?.open) {
       if (d.close) d.close()
@@ -170,9 +174,19 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
   }
 
   async function rodar(fn: string, args: Record<string, unknown>, ok: string) {
-    const { error } = await supabase.rpc(fn, { p_rifa: rifaId, ...args })
-    setMsg(error ? { ok: false, texto: error.message } : { ok: true, texto: ok })
-    carregar()
+    if (rodando) return
+    setRodando(true)
+    try {
+      const { error } = await supabase.rpc(fn, { p_rifa: rifaId, ...args })
+      if (ativo.current) setMsg(error ? { ok: false, texto: error.message } : { ok: true, texto: ok })
+    } catch {
+      if (ativo.current) setMsg({ ok: false, texto: 'Falha de conexão. Tente de novo.' })
+    } finally {
+      if (ativo.current) {
+        setRodando(false)
+        carregar()
+      }
+    }
   }
 
   async function convidar(e: FormEvent) {
@@ -204,10 +218,10 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
           <li key={p.user_id} className="topo">
             <span className="email-linha" title={quem(p)}>{quem(p)}</span>
             <span className="topo-acoes">
-              <button className="primario" onClick={() => rodar('aprovar_pedido', { p_user: p.user_id }, `${quem(p)} agora é colaborador(a).`)}>
+              <button className="primario" disabled={rodando} onClick={() => rodar('aprovar_pedido', { p_user: p.user_id }, `${quem(p)} agora é colaborador(a).`)}>
                 Aprovar
               </button>
-              <button className="secundario" onClick={() => rodar('recusar_pedido', { p_user: p.user_id }, 'Pedido recusado.')}>
+              <button className="secundario" disabled={rodando} onClick={() => rodar('recusar_pedido', { p_user: p.user_id }, 'Pedido recusado.')}>
                 Recusar
               </button>
             </span>
@@ -318,6 +332,7 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
                   role="switch"
                   className="chave"
                   aria-checked={!!m.pode_aprovar}
+                  disabled={rodando}
                   aria-label={`Pode aprovar novos membros: ${quem(m)}`}
                   onClick={() =>
                     rodar(
@@ -334,6 +349,7 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
               {m.papel !== 'dono' && (
                 <button
                   className="secundario"
+                  disabled={rodando}
                   onClick={() =>
                     window.confirm(`Remover ${quem(m)} da rifa?`) &&
                     rodar('remover_colaborador', { p_user: m.user_id }, 'Colaborador removido.')
@@ -354,7 +370,7 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
           {convites.map((c) => (
             <li key={c} className="topo">
               <span className="email-linha" title={mostrar(c)}>{mostrar(c)}</span>
-              <button className="secundario" onClick={() => rodar('cancelar_convite', { p_email: c }, 'Convite cancelado.')}>
+              <button className="secundario" disabled={rodando} onClick={() => rodar('cancelar_convite', { p_email: c }, 'Convite cancelado.')}>
                 Cancelar
               </button>
             </li>

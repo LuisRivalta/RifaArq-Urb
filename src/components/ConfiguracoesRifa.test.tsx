@@ -67,6 +67,22 @@ describe('ConfiguracoesRifa', () => {
     expect(m.rpc).toHaveBeenCalledWith('salvar_info_rifa', { p_rifa: 'r1', p_preco_centavos: null, p_data_sorteio: null, p_como_comprar: '' })
   })
 
+  it('falha ao ler os dados da rifa bloqueia o salvar', async () => {
+    m.erroEm = (c) => (c.t === 'rifas' ? 'permission denied' : null)
+    render(<ConfiguracoesRifa {...props} />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar: permission denied')
+    expect(screen.getByRole('button', { name: 'Salvar dados' })).toBeDisabled()
+  })
+
+  it('segunda parte do salvar falhando avisa o que ficou salvo', async () => {
+    m.rpc.mockResolvedValueOnce({ error: null }).mockRejectedValueOnce(new Error('rede'))
+    render(<ConfiguracoesRifa {...props} />)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Salvar dados' })).toBeEnabled())
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar dados' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nome e quantidade salvos, mas preço, data e como comprar não')
+    expect(props.onMudou).toHaveBeenCalledTimes(1)
+  })
+
   it('quantidade vazia é recusada no navegador', async () => {
     render(<ConfiguracoesRifa {...props} />)
     await userEvent.clear(screen.getByLabelText('Quantidade de números'))

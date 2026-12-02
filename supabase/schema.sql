@@ -864,7 +864,8 @@ revoke all on public.rifas, public.rifa_membros, public.rifa_convites, public.pr
 grant select on public.rifa_membros, public.rifa_convites, public.vendas, public.sorteios
   to authenticated;
 -- rifas por coluna: convite_token fica de fora (só o dono lê, via link_convite).
-grant select (id, codigo, nome, total_numeros, criada_por, criada_em, encerrada_em) on public.rifas
+grant select (id, codigo, nome, total_numeros, criada_por, criada_em, encerrada_em,
+              preco_centavos, data_sorteio, como_comprar) on public.rifas
   to authenticated;
 grant select, insert, update, delete on public.premios, public.premios_ranking, public.vendedores
   to authenticated;

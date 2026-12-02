@@ -13,7 +13,7 @@ type Venda = {
 }
 
 export function Vendas({ rifaId, encerrada }: { rifaId: string; encerrada?: boolean }) {
-  const [vendas, setVendas] = useState<Venda[]>([])
+  const [vendas, setVendas] = useState<Venda[] | null>(null)
   const [vendedores, setVendedores] = useState<{ id: number; nome: string }[]>([])
   const [filtro, setFiltro] = useState('')
   const [erro, setErro] = useState('')
@@ -30,9 +30,11 @@ export function Vendas({ rifaId, encerrada }: { rifaId: string; encerrada?: bool
       ),
       supabase.from('vendedores').select('id, nome').eq('rifa_id', rifaId).order('nome'),
     ])
-    if (error) setErro(error.message)
-    else setVendas((data as unknown as Venda[]) ?? [])
-    setVendedores((vs.data as { id: number; nome: string }[] | null) ?? [])
+    if (error) setErro('Não foi possível carregar as vendas: ' + error.message)
+    else if (vs.error) setErro('Não foi possível carregar os vendedores: ' + vs.error.message)
+    else setErro('')
+    if (!error) setVendas((data as unknown as Venda[]) ?? [])
+    if (!vs.error) setVendedores((vs.data as { id: number; nome: string }[] | null) ?? [])
   }, [rifaId])
 
   useEffect(() => {
@@ -65,7 +67,9 @@ export function Vendas({ rifaId, encerrada }: { rifaId: string; encerrada?: bool
   }
 
   const q = filtro.trim().toLowerCase()
-  const lista = q
+  const lista = !vendas
+    ? []
+    : q
     ? vendas.filter((v) =>
         [String(v.numero), v.vendedores?.nome ?? '', v.comprador].some((t) =>
           t.toLowerCase().includes(q),
@@ -85,6 +89,10 @@ export function Vendas({ rifaId, encerrada }: { rifaId: string; encerrada?: bool
           {erro}
         </p>
       )}
+      {!vendas && !erro && <p className="vazio-texto">Carregando…</p>}
+      {vendas?.length === 0 && <p className="vazio-texto">Nenhuma venda registrada ainda</p>}
+      {vendas && vendas.length > 0 && lista.length === 0 && <p className="vazio-texto">Nenhuma venda encontrada</p>}
+      {lista.length > 0 && (
       <div className="tabela cartoes">
       <table>
         <thead>
@@ -131,6 +139,7 @@ export function Vendas({ rifaId, encerrada }: { rifaId: string; encerrada?: bool
         </tbody>
       </table>
       </div>
+      )}
     </section>
   )
 }

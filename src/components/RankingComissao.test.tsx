@@ -16,7 +16,7 @@ vi.mock('../lib/supabase', () => ({
     from: (t: string) => ({
       select: () => ({
         eq: () => {
-          const r = Promise.resolve({ data: t === 'vendas' ? vendas : t === 'premios_ranking' ? [{ posicao: 1, descricao: 'R$ 50' }, { posicao: 3, descricao: 'Brinde' }] : vendedores, error: null })
+          const r = Promise.resolve({ data: t === 'vendas' ? vendas : t === 'premios_ranking' ? [{ posicao: 1, descricao: 'R$ 50' }, { posicao: 3, descricao: 'Brinde' }, { posicao: 4, descricao: 'Chaveiro' }] : vendedores, error: null })
           return Object.assign(r, { order: () => ({ range: () => r }) })
         },
       }),
@@ -36,7 +36,7 @@ describe('RankingComissao', () => {
       ['1º', 'AnaPrêmio R$ 50', '2', '2', '0'],
       ['1º', 'ZecaPrêmio R$ 50', '2', '1', '1'],
       ['3º', 'BiaPrêmio Brinde', '1', '1', '0'],
-      ['4º', 'Caio', '0', '0', '0'],
+      ['—', 'Caio', '0', '0', '0'], // sem venda: sem posição nem prêmio
     ])
     expect(screen.getAllByText('Prêmio R$ 50')).toHaveLength(2)
     expect(screen.getByText('Números vendidos:').textContent).toBe('Números vendidos: 5')

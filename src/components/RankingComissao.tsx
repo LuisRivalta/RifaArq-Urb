@@ -71,20 +71,24 @@ export function RankingComissao({ rifaId }: { rifaId: string }) {
               </tr>
             </thead>
             <tbody>
-              {linhas.map((l, i) => (
-                <tr key={l.nome + i} className={premios.has(pos[i]) ? 'lider' : undefined}>
-                  <td data-rotulo="Pos.">{pos[i]}º</td>
+              {linhas.map((l, i) => {
+                // quem não vendeu nada não tem posição nem prêmio
+                const premio = l.total > 0 ? premios.get(pos[i]) : undefined
+                return (
+                <tr key={l.nome + i} className={premio ? 'lider' : undefined}>
+                  <td data-rotulo="Pos.">{l.total > 0 ? `${pos[i]}º` : '—'}</td>
                   <td data-rotulo="Vendedor">
                     <span>
                       {l.nome}
-                      {premios.has(pos[i]) && <span className="premio">Prêmio {premios.get(pos[i])}</span>}
+                      {premio && <span className="premio">Prêmio {premio}</span>}
                     </span>
                   </td>
                   <td data-rotulo="Total">{l.total}</td>
                   <td data-rotulo="Pix">{l.pix}</td>
                   <td data-rotulo="Dinheiro">{l.dinheiro}</td>
                 </tr>
-              ))}
+                )
+              })}
             </tbody>
           </table>
         </div>

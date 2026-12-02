@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const m = vi.hoisted(() => ({ rpc: vi.fn(), remove: vi.fn(), eq: vi.fn() }))
+const m = vi.hoisted(() => ({ rpc: vi.fn(), remove: vi.fn(), eq: vi.fn(), vazio: false, erroVendedores: false }))
 const venda = {
   id: 1, numero: 5, comprador: 'Beto', pagamento: 'pix', comprovante_path: 'r1/a.png',
   vendedor_id: 10, vendedores: { nome: 'Ana' },
@@ -15,7 +15,11 @@ vi.mock('../lib/supabase', () => ({
     from: (t: string) => ({
       select: () => ({
         eq: (c: string, v: unknown) => (
-          m.eq(c, v), { order: () => { const r = Promise.resolve({ data: t === 'vendedores' ? VENDEDORES : [venda], error: null }); return Object.assign(r, { range: () => r }) } }
+          m.eq(c, v), { order: () => { const r = Promise.resolve(
+            t === 'vendedores'
+              ? { data: m.erroVendedores ? null : VENDEDORES, error: m.erroVendedores ? { message: 'x' } : null }
+              : { data: m.vazio ? [] : [venda], error: null },
+          ); return Object.assign(r, { range: () => r }) } }
         ),
       }),
     }),
@@ -30,6 +34,16 @@ beforeEach(() => {
 })
 
 describe('Vendas', () => {
+  it('sem vendas mostra estado vazio; erro dos vendedores aparece', async () => {
+    m.vazio = true
+    m.erroVendedores = true
+    render(<Vendas rifaId="r1" />)
+    expect(await screen.findByText('Nenhuma venda registrada ainda')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível carregar os vendedores')
+    m.vazio = false
+    m.erroVendedores = false
+  })
+
   it('troca o vendedor da venda', async () => {
     m.rpc.mockResolvedValue({ data: null, error: null })
     render(<Vendas rifaId="r1" />)

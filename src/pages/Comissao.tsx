@@ -178,7 +178,7 @@ export default function Comissao({ codigo = '' }: { codigo?: string }) {
       </div>
       <div id="painel" role="tabpanel" tabIndex={0} aria-labelledby={`aba-${aba}`}>
         {aba === 'Registrar' && (
-          <RegistroVenda rifaId={rifa.id} total={rifa.total} encerrada={rifa.encerrada} vendedores={vendedores} onRegistrado={() => {}} />
+          <RegistroVenda rifaId={rifa.id} total={rifa.total} encerrada={rifa.encerrada} vendedores={vendedores} onRegistrado={() => {}} onFalhou={carregarRifa} />
         )}
         {aba === 'Números' && <NumerosComissao rifaId={rifa.id} nome={rifa.nome} total={rifa.total} />}
         {aba === 'Vendas' && <Vendas rifaId={rifa.id} encerrada={rifa.encerrada} />}

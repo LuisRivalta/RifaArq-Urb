@@ -39,6 +39,18 @@ describe('Entrar', () => {
     await vi.waitFor(() => expect(window.location.hash).toBe('#/r/abc/admin'), { timeout: 3000 })
     expect(rpc).toHaveBeenCalledWith('aceitar_convites')
   })
+  it('login com @ fala em e-mail, não em celular', async () => {
+    window.location.hash = '#/entrar'
+    render(<Entrar />)
+    await userEvent.type(screen.getByLabelText('Celular'), 'ana@x')
+    await userEvent.type(screen.getByLabelText('Senha'), '123456')
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Informe um e-mail válido.')
+    signIn.mockResolvedValueOnce({ data: { session: null }, error: { message: 'Invalid' } } as never)
+    await userEvent.type(screen.getByLabelText('Celular'), '.com')
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('E-mail ou senha incorretos.')
+  })
   it('conta criada sem sessão avisa para entrar', async () => {
     signUp.mockResolvedValueOnce({ data: { session: null }, error: null } as never)
     window.location.hash = '#/entrar'

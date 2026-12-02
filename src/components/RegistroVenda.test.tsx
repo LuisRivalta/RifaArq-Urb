@@ -158,7 +158,8 @@ describe('RegistroVenda', () => {
     m.rpc.mockResolvedValue({ error: { message: 'Número(s) já vendido(s): 5' } })
     const user = userEvent.setup()
     const onRegistrado = vi.fn()
-    render(<RegistroVenda rifaId={RIFA} total={320} vendedores={vendedores} onRegistrado={onRegistrado} />)
+    const onFalhou = vi.fn()
+    render(<RegistroVenda rifaId={RIFA} total={320} vendedores={vendedores} onRegistrado={onRegistrado} onFalhou={onFalhou} />)
     await preencher(user)
     await user.upload(screen.getByLabelText(/comprovante/i), foto())
     await user.click(screen.getByRole('button', { name: 'Registrar venda' }))
@@ -168,6 +169,7 @@ describe('RegistroVenda', () => {
     expect(m.upload.mock.calls[0][2]).toEqual({ contentType: 'image/png', upsert: false })
     expect(m.remove).toHaveBeenCalledWith([path])
     expect(onRegistrado).not.toHaveBeenCalled()
+    expect(onFalhou).toHaveBeenCalled() // a tela recarrega a rifa (pode ter sido encerrada)
   })
 
   it('Pix válido envia com o prefixo da rifa e passa o mesmo caminho ao rpc', async () => {

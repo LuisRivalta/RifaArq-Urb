@@ -11,9 +11,11 @@ type Props = {
   encerrada?: boolean
   vendedores: { id: number; nome: string }[]
   onRegistrado: () => void
+  /** Venda recusada pelo banco (ex.: rifa encerrada noutra aba): quem usa recarrega o estado da rifa. */
+  onFalhou?: () => void
 }
 
-export function RegistroVenda({ rifaId, total, encerrada, vendedores, onRegistrado }: Props) {
+export function RegistroVenda({ rifaId, total, encerrada, vendedores, onRegistrado, onFalhou }: Props) {
   const [vendedorId, setVendedorId] = useState('')
   const [comprador, setComprador] = useState('')
   const [numeros, setNumeros] = useState<number[]>([])
@@ -112,6 +114,7 @@ export function RegistroVenda({ rifaId, total, encerrada, vendedores, onRegistra
       })
       if (error) {
         if (path) await supabase.storage.from('comprovantes').remove([path])
+        onFalhou?.()
         return falha(error.message)
       }
       setMsg({ ok: true, texto: `Registrado: números ${numeros.join(', ')}` })
