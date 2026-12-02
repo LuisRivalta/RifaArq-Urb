@@ -167,6 +167,25 @@ describe('Sorteio', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Só o dono da rifa pode fazer isso.')
   })
 
+  it('colaborador não vê o botão de sortear', async () => {
+    m.premios = PREMIOS
+    m.vendas = [{ numero: 5 }]
+    render(<Sorteio rifaId="r1" dono={false} />)
+    expect(await screen.findAllByText(/Aguardando sorteio/)).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: 'Sortear próximo prêmio' })).toBeNull()
+  })
+
+  it('falha de conexão ao sortear não deixa o botão travado', async () => {
+    m.premios = PREMIOS
+    m.vendas = [{ numero: 5 }]
+    m.rpc.mockRejectedValueOnce(new Error('rede'))
+    render(<Sorteio rifaId="r1" dono />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Sortear próximo prêmio' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Realizar sorteio' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Falha de conexão')
+    expect(screen.getByRole('button', { name: 'Sortear próximo prêmio' })).toBeEnabled()
+  })
+
   it('mostra erro quando a carga falha', async () => {
     m.erroSelect = { message: 'boom' }
     render(<Sorteio rifaId="r1" dono />)

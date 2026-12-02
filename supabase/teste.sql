@@ -171,6 +171,10 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   insert into premios (rifa_id, ordem, descricao) values (r, 1, 'Cesta'), (r, 2, 'Vinho');
   perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
+  msg := null;
+  begin perform sortear_proximo(r); exception when others then msg := sqlerrm; end;
+  assert msg = 'Só o dono da rifa pode fazer isso.', 'colaborador sorteou: ' || coalesce(msg, 'sem erro');
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   res := sortear_proximo(r);
   assert (res->>'ordem')::int = 1 and res->>'premio' = 'Cesta' and res->>'comprador' is not null, 'sorteio 1: ' || res;
   assert (select encerrada_em is not null from rifas where id = r), 'rifa deveria estar encerrada';
@@ -256,6 +260,21 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   perform resetar_sorteio(r2);
   assert (select count(*) from sorteios where rifa_id = r2) = 0, 'sorteios deveriam ter sido limpos';
+  j := rifa_publica(cod2);
+  assert json_array_length(j->'sorteios_anteriores') = 1 and (j->'sorteios_anteriores'->0->>'numero')::int = 1,
+    'reset deveria guardar o resultado anterior: ' || (j->'sorteios_anteriores')::text;
+  assert j::text not like '%Caio%', 'histórico público vazou comprador';
+  ok := false;
+  begin perform count(*) from sorteios_historico; ok := true; exception when others then null; end;
+  assert not ok, 'sorteios_historico não deve ser legível direto';
+  reset role;
+  msg := null;
+  begin delete from sorteios_historico; exception when others then msg := sqlerrm; end;
+  assert msg like 'O histórico de sorteios não pode%', 'histórico apagado: ' || coalesce(msg, 'sem erro');
+  msg := null;
+  begin update sorteios_historico set numero = 0; exception when others then msg := sqlerrm; end;
+  assert msg like 'O histórico de sorteios não pode%', 'histórico alterado: ' || coalesce(msg, 'sem erro');
+  set local role authenticated;
   assert (select encerrada_em is null from rifas where id = r2), 'rifa deveria estar reaberta';
   perform registrar_venda(r2, '{2}', vend2, 'Duda', 'dinheiro', null);
   res := sortear_proximo(r2);

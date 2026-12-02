@@ -86,6 +86,20 @@ create table public.sorteios (
   sorteado_em timestamptz not null default now()
 );
 
+-- Resultados apagados por resetar_sorteio. Só acréscimo: sem FK (sobrevive à exclusão da
+-- rifa) e sem UPDATE/DELETE (gatilho). Lido só por funções (rifa_publica).
+create table public.sorteios_historico (
+  id bigint generated always as identity primary key,
+  rifa_id uuid not null,
+  premio_ordem int not null,
+  premio_descricao text not null,
+  numero int not null,
+  comprador text, -- só o primeiro nome
+  sorteado_em timestamptz not null,
+  resetado_em timestamptz not null default now()
+);
+create index sorteios_historico_rifa on public.sorteios_historico (rifa_id);
+
 -- Rifas excluídas: só quem excluiu pode apagar os comprovantes que sobraram no bucket.
 -- Superadmin: vê e edita todas as rifas como dono. Só funções definer leem esta tabela.
 create table public.superadmins (
@@ -193,6 +207,16 @@ $$;
 
 create trigger premios_proteger before insert or update or delete on public.premios
   for each row execute function public.proteger_premio();
+
+create or replace function public.proteger_historico() returns trigger
+language plpgsql as $$
+begin
+  raise exception 'O histórico de sorteios não pode ser alterado nem apagado.';
+end;
+$$;
+
+create trigger sorteios_historico_proteger before update or delete on public.sorteios_historico
+  for each row execute function public.proteger_historico();
 
 -- ============================================================ rifas
 
@@ -344,7 +368,11 @@ language sql stable security definer set search_path = public as $$
                           where p.rifa_id = r.id), '[]'::json),
     'premios_ranking', coalesce((select json_agg(json_build_object('posicao', pr.posicao, 'descricao', pr.descricao)
                                                  order by pr.posicao)
-                                   from public.premios_ranking pr where pr.rifa_id = r.id), '[]'::json)
+                                   from public.premios_ranking pr where pr.rifa_id = r.id), '[]'::json),
+    'sorteios_anteriores', coalesce((select json_agg(json_build_object('resetado_em', h.resetado_em, 'ordem', h.premio_ordem,
+                                                                       'descricao', h.premio_descricao, 'numero', h.numero)
+                                                     order by h.resetado_em desc, h.premio_ordem)
+                                       from public.sorteios_historico h where h.rifa_id = r.id), '[]'::json)
   )
   from public.rifas r
   where r.codigo = p_codigo;
@@ -463,7 +491,7 @@ declare
   v_venda public.vendas;
   v_vendedor text;
 begin
-  perform public.exigir_membro(p_rifa);
+  perform public.exigir_dono(p_rifa);
   perform 1 from public.rifas where id = p_rifa for update; -- uma aba por vez
 
   if not exists (select 1 from public.premios where rifa_id = p_rifa) then
@@ -501,6 +529,12 @@ language plpgsql security definer set search_path = public as $$
 begin
   perform public.exigir_dono(p_rifa);
   perform 1 from public.rifas where id = p_rifa for update;
+  insert into public.sorteios_historico (rifa_id, premio_ordem, premio_descricao, numero, comprador, sorteado_em)
+    select s.rifa_id, p.ordem, p.descricao, v.numero, split_part(btrim(v.comprador), ' ', 1), s.sorteado_em
+      from public.sorteios s
+      join public.premios p on p.id = s.premio_id
+      join public.vendas v on v.id = s.venda_id
+     where s.rifa_id = p_rifa;
   delete from public.sorteios where rifa_id = p_rifa;
   update public.rifas set encerrada_em = null where id = p_rifa;
 end;
@@ -803,7 +837,7 @@ grant execute on function public.info_convite(text) to anon;
 -- O Supabase concede tudo a anon/authenticated por padrão: fechar e abrir só o necessário.
 revoke all on public.rifas, public.rifa_membros, public.rifa_convites, public.premios,
   public.premios_ranking, public.vendedores, public.vendas, public.sorteios, public.rifas_excluidas,
-  public.superadmins, public.rifa_pedidos
+  public.superadmins, public.rifa_pedidos, public.sorteios_historico
   from anon, authenticated, public;
 grant select on public.rifa_membros, public.rifa_convites, public.vendas, public.sorteios
   to authenticated;
@@ -815,7 +849,7 @@ grant select, insert, update, delete on public.premios, public.premios_ranking, 
 grant usage on all sequences in schema public to authenticated;
 
 revoke all on function
-  public.exigir_membro(uuid), public.exigir_dono(uuid), public.proteger_premio(),
+  public.exigir_membro(uuid), public.exigir_dono(uuid), public.proteger_premio(), public.proteger_historico(),
   public.eh_superadmin(),
   public.eh_membro(uuid), public.eh_dono(uuid), public.comprovante_permitido(text),
   public.criar_rifa(text, int), public.atualizar_rifa(uuid, text, int),
@@ -851,6 +885,7 @@ alter table public.vendas enable row level security;
 alter table public.sorteios enable row level security;
 alter table public.rifas_excluidas enable row level security; -- sem policy: só funções
 alter table public.superadmins enable row level security;     -- sem policy: só funções
+alter table public.sorteios_historico enable row level security; -- sem policy: só funções
 
 create policy rifas_select on public.rifas for select to authenticated using (public.eh_membro(id));
 create policy rifa_membros_select on public.rifa_membros for select to authenticated

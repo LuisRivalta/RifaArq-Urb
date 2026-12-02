@@ -13,6 +13,7 @@ type Rifa = {
   ranking: { vendedor: string; quantidade: number }[]
   premios: { ordem: number; descricao: string; numero?: number | null; vendedor?: string | null }[]
   premios_ranking: { posicao: number; descricao: string }[]
+  sorteios_anteriores?: { resetado_em: string; ordem: number; descricao: string; numero: number }[]
   encerrada?: boolean
   preco_centavos?: number | null
   data_sorteio?: string | null
@@ -181,6 +182,9 @@ export default function Publica({ codigo }: { codigo: string }) {
   const primeiro = premiosRanking.find((p) => p.posicao === 1)
   const fechada = !!rifa && (rifa.encerrada || livres?.length === 0)
   const sorteioPendente = premios.some((p) => p.numero == null)
+  // Resultado apagado pelo último reset (o banco guarda tudo; aqui só o mais recente).
+  const anteriores = rifa?.sorteios_anteriores ?? []
+  const ultimoReset = anteriores.filter((h) => h.resetado_em === anteriores[0]?.resetado_em)
 
   return (
     <main className="pagina publica">
@@ -272,6 +276,12 @@ export default function Publica({ codigo }: { codigo: string }) {
             ))}
           </ol>
         </section>
+      )}
+      {ultimoReset.length > 0 && (
+        <p className="vazio-texto sorteio-anterior">
+          Sorteio refeito em {new Date(ultimoReset[0].resetado_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}; resultado
+          anterior: {ultimoReset.map((h) => `${h.ordem}º ${h.descricao}: nº ${h.numero}`).join(' · ')}
+        </p>
       )}
       {rifa && (
         <section className="ranking-inline" aria-labelledby="ranking-inline-titulo">

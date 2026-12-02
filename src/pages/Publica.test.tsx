@@ -39,6 +39,18 @@ describe('Publica', () => {
     expect(screen.getByText('20 de dezembro')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Como comprar' })).toHaveTextContent('Fale com quem te mandou o link.')
   })
+  it('mostra de forma discreta o resultado anterior ao último reset', async () => {
+    const h = (resetado_em: string, ordem: number, numero: number) => ({ resetado_em, ordem, descricao: 'Cesta', numero })
+    rpc.mockResolvedValueOnce({
+      data: { ...rifa, sorteios_anteriores: [h('2026-12-20T15:00:00Z', 1, 12), h('2026-12-19T15:00:00Z', 1, 3)] },
+      error: null,
+    })
+    render(<Publica codigo="natal-abc" />)
+    const p = await screen.findByText(/Sorteio refeito em/)
+    expect(p).toHaveTextContent('resultado anterior: 1º Cesta: nº 12')
+    expect(p).not.toHaveTextContent('nº 3')
+  })
+
   it('carrega a rifa pelo código, com nome como título e total da rifa', async () => {
     render(<Publica codigo="natal-abc" />)
     expect(await screen.findByRole('heading', { level: 1, name: 'Rifa de Natal Arq & Urb' })).toBeInTheDocument()

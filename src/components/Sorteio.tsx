@@ -77,27 +77,16 @@ export function Sorteio({ rifaId, dono, onSorteou }: Props) {
     setEnviando(true)
     setErro('')
     setUltimo(null)
-    // O vencedor é escolhido e gravado no banco antes da animação; a animação é só visual.
-    const { data, error } = await supabase.rpc('sortear_proximo', { p_rifa: rifaId })
-    const fim = () => {
-      travado.current = false
-      setEnviando(false)
-      carregar()
-      onSorteou?.()
-    }
-    if (error) {
-      setErro(error.message)
-      return fim()
-    }
-    const r = data as Resultado
-    if (restantes.length === 0) {
-      setUltimo(r)
-      return fim()
-    }
-    // a grade com os concorrentes aparece e se apaga até sobrar o vencedor
-    const candidatos = [...restantes].sort((a, b) => a - b)
-    setGirando(candidatos)
+    let r: Resultado | null = null
     try {
+      // O vencedor é escolhido e gravado no banco antes da animação; a animação é só visual.
+      const { data, error } = await supabase.rpc('sortear_proximo', { p_rifa: rifaId })
+      if (error) return setErro(error.message)
+      r = data as Resultado
+      if (restantes.length === 0) return
+      // a grade com os concorrentes aparece e se apaga até sobrar o vencedor
+      const candidatos = [...restantes].sort((a, b) => a - b)
+      setGirando(candidatos)
       await new Promise((ok) => requestAnimationFrame(() => ok(null)))
       await animarSorteio({
         candidatos,
@@ -106,10 +95,15 @@ export function Sorteio({ rifaId, dono, onSorteou }: Props) {
         titulo: `${r.ordem}º prêmio · ${r.premio}`,
         detalhe: [r.comprador && `Comprador: ${r.comprador}`, r.vendedor && `Vendedor: ${r.vendedor}`].filter(Boolean).join(' · '),
       })
+    } catch {
+      setErro('Falha de conexão. Confira o resultado antes de tentar de novo.')
     } finally {
       setGirando(null)
       setUltimo(r)
-      fim()
+      travado.current = false
+      setEnviando(false)
+      carregar()
+      onSorteou?.()
     }
   }
 
@@ -119,13 +113,18 @@ export function Sorteio({ rifaId, dono, onSorteou }: Props) {
     travado.current = true
     setEnviando(true)
     setErro('')
-    const { error } = await supabase.rpc('resetar_sorteio', { p_rifa: rifaId })
-    if (error) setErro(error.message)
-    else setUltimo(null)
-    travado.current = false
-    setEnviando(false)
-    carregar()
-    onSorteou?.()
+    try {
+      const { error } = await supabase.rpc('resetar_sorteio', { p_rifa: rifaId })
+      if (error) setErro(error.message)
+      else setUltimo(null)
+    } catch {
+      setErro('Falha de conexão. Tente de novo.')
+    } finally {
+      travado.current = false
+      setEnviando(false)
+      carregar()
+      onSorteou?.()
+    }
   }
 
   if (!pronto) return null
@@ -136,6 +135,7 @@ export function Sorteio({ rifaId, dono, onSorteou }: Props) {
         {dono ? 'Cadastre os prêmios nas Configurações' : 'O dono ainda não cadastrou os prêmios'}
       </p>
     )
+  const podeSortear = dono && !!proximo
   const podeResetar = dono && ganhadores.size > 0
   return (
     <section className="sorteio">
@@ -172,9 +172,9 @@ export function Sorteio({ rifaId, dono, onSorteou }: Props) {
       {numeros.length === 0 && <p>Nenhum número vendido ainda</p>}
       {numeros.length > 0 && proximo && restantes.length === 0 && <p>Não há mais números para sortear</p>}
       {erro && <p role="alert" className="aviso">{erro}</p>}
-      {(proximo || podeResetar) && (
+      {(podeSortear || podeResetar) && (
         <div className="sorteio-acoes">
-          {proximo && (
+          {podeSortear && (
             <button
               type="button"
               className="primario"
