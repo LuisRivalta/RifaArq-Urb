@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { lerRota } from './rotas'
 
 describe('lerRota', () => {
-  it('raiz redireciona para a Rifa de Natal', () => {
-    expect(lerRota('')).toEqual({ tipo: 'redirecionar', para: '#/r/natal-arq-urb' })
-    expect(lerRota('#/')).toEqual({ tipo: 'redirecionar', para: '#/r/natal-arq-urb' })
+  it('raiz mostra a página inicial', () => {
+    expect(lerRota('')).toEqual({ tipo: 'inicio' })
+    expect(lerRota('#/')).toEqual({ tipo: 'inicio' })
   })
-  it('comissao redireciona para o admin da Rifa de Natal', () => {
-    expect(lerRota('#/comissao')).toEqual({ tipo: 'redirecionar', para: '#/r/natal-arq-urb/admin' })
+  it('comissao (link antigo) vai para o painel', () => {
+    expect(lerRota('#/comissao')).toEqual({ tipo: 'redirecionar', para: '#/painel' })
+    expect(lerRota('#/r/natal-arq-urb')).toEqual({ tipo: 'publica', codigo: 'natal-arq-urb' })
   })
   it('publica, admin, painel e entrar', () => {
     expect(lerRota('#/r/abc-x1z')).toEqual({ tipo: 'publica', codigo: 'abc-x1z' })
@@ -26,6 +27,6 @@ describe('lerRota', () => {
     expect(lerRota('#/Convite/AbC12')).toEqual({ tipo: 'convite', token: 'AbC12' })
     expect(lerRota('#/r/abc/Admin/')).toEqual({ tipo: 'admin', codigo: 'abc' })
     expect(lerRota('#/Entrar/?voltar=X')).toEqual({ tipo: 'entrar' })
-    expect(lerRota('#/COMISSAO')).toEqual({ tipo: 'redirecionar', para: '#/r/natal-arq-urb/admin' })
+    expect(lerRota('#/COMISSAO')).toEqual({ tipo: 'redirecionar', para: '#/painel' })
   })
 })

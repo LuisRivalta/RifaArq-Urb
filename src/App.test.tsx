@@ -22,12 +22,12 @@ describe('App', () => {
     expect(screen.queryByText('Rifa A')).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'Carregando…' })).toBeInTheDocument()
   })
-  it('mostra o crédito do autor com e-mail', async () => {
+  it('crédito do autor só com LinkedIn e GitHub', async () => {
     window.location.hash = '#/r/rifa-a'
     render(<App />)
-    expect(await screen.findByRole('link', { name: 'luisg16fernandes@gmail.com' })).toHaveAttribute('href', 'mailto:luisg16fernandes@gmail.com')
-    expect(screen.getByRole('link', { name: /WhatsApp/ }).getAttribute('href')).toMatch(/^https:\/\/wa\.me\/5516994135663/)
-    expect(screen.getByRole('link', { name: 'Instagram @luis_rivalta' })).toHaveAttribute('href', 'https://www.instagram.com/luis_rivalta')
-    expect(screen.getByRole('link', { name: 'LinkedIn' })).toHaveAttribute('href', 'https://www.linkedin.com/in/luisrivalta')
+    expect(await screen.findByRole('link', { name: 'LinkedIn' })).toHaveAttribute('href', 'https://www.linkedin.com/in/luisrivalta')
+    expect(screen.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/LuisRivalta')
+    expect(screen.queryByRole('link', { name: /@/ })).toBeNull()
+    expect(document.querySelector('.credito a[href^="mailto:"]')).toBeNull()
   })
 })
