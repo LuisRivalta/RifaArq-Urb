@@ -38,7 +38,6 @@ describe('ColaboradoresRifa', () => {
     expect(await within(membros).findByText('dona@x.com · dono')).toBeInTheDocument()
     expect(within(membros).getAllByRole('button', { name: 'Remover' })).toHaveLength(1)
     expect(screen.getByText('novo@x.com')).toBeInTheDocument()
-    expect(screen.getByText(/Dica: peça para a pessoa criar a conta antes/)).toBeInTheDocument()
   })
 
   it('ação em andamento trava os botões e falha de rede vira aviso', async () => {
@@ -62,7 +61,7 @@ describe('ColaboradoresRifa', () => {
     MEMBROS.pop()
   })
 
-  it('convidar: celular inválido, adicionado e convite guardado', async () => {
+  it('convidar: celular inválido e sempre convite guardado (não revela quem tem conta)', async () => {
     render(<ColaboradoresRifa rifaId="r1" />)
     const campo = screen.getByLabelText('Celular')
     await userEvent.type(campo, 'sem-arroba')
@@ -70,17 +69,12 @@ describe('ColaboradoresRifa', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Informe um celular com DDD.')
     expect(m.rpc).not.toHaveBeenCalledWith('convidar_colaborador', expect.anything())
 
-    m.rpc.mockImplementationOnce(() => Promise.resolve({ data: 'adicionado', error: null }))
+    m.rpc.mockImplementationOnce(() => Promise.resolve({ data: 'convidado', error: null }))
     await userEvent.clear(campo)
     await userEvent.type(campo, '(11) 98888-7777')
     await userEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
     expect(m.rpc).toHaveBeenCalledWith('convidar_colaborador', { p_rifa: 'r1', p_email: '5511988887777@tel.lotedasorte.app' })
-    expect(await screen.findByText('Adicionado(a) à rifa.')).toBeInTheDocument()
-
-    m.rpc.mockImplementationOnce(() => Promise.resolve({ data: 'convidado', error: null }))
-    await userEvent.type(campo, 'bia@x.com')
-    await userEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
-    expect(await screen.findByText('Convite guardado. Peça para a pessoa criar a conta com este celular.')).toBeInTheDocument()
+    expect(await screen.findByText(/Convite guardado. A pessoa entra na rifa/)).toBeInTheDocument()
   })
 
   it('convidar quem já é membro não chama o banco', async () => {

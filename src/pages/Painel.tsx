@@ -49,10 +49,14 @@ export default function Painel() {
   useEffect(() => {
     if (sessao === null) window.location.hash = '#/entrar'
     if (!sessao) return
-    supabase.rpc('minhas_rifas').then(({ data, error }) => {
-      if (error) setErro('Não foi possível carregar suas rifas.')
-      else setRifas((data as Rifa[] | null) ?? [])
-    })
+    // convites guardados depois do login também valem (falha aqui não impede listar as rifas)
+    Promise.resolve(supabase.rpc('aceitar_convites'))
+      .catch(() => {})
+      .then(() => supabase.rpc('minhas_rifas'))
+      .then(({ data, error }) => {
+        if (error) setErro('Não foi possível carregar suas rifas.')
+        else setRifas((data as Rifa[] | null) ?? [])
+      })
   }, [sessao])
 
   useEffect(() => {

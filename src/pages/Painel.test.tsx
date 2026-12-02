@@ -29,6 +29,7 @@ describe('Painel', () => {
     expect(screen.getByText('12 de 320 vendidos')).toBeInTheDocument()
     expect(screen.getByText('Dono')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Rifa de Natal/ })).toHaveAttribute('href', '#/r/natal-abc/admin')
+    expect(rpc).toHaveBeenCalledWith('aceitar_convites') // convite guardado depois do login também vale
     expect(rpc).toHaveBeenCalledWith('minhas_rifas')
   })
   it('compartilhar usa navigator.share com a URL pública, sem navegar', async () => {

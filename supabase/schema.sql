@@ -555,25 +555,17 @@ $$;
 
 -- ============================================================ colaboradores
 
+-- Sempre guarda convite pendente, tenha ou não conta com esse e-mail: a resposta é a mesma e
+-- não revela quem tem conta. A pessoa entra ao chamar aceitar_convites (login ou painel).
 create or replace function public.convidar_colaborador(p_rifa uuid, p_email text) returns text
 language plpgsql security definer set search_path = public as $$
 declare
   v_email text := lower(btrim(p_email));
-  v_user uuid;
 begin
   perform public.exigir_dono(p_rifa);
   if v_email is null or v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then
     raise exception 'Informe um e-mail válido.';
   end if;
-
-  select id into v_user from auth.users where lower(email) = v_email limit 1;
-  if v_user is not null then
-    insert into public.rifa_membros (rifa_id, user_id, papel)
-      values (p_rifa, v_user, 'colaborador') on conflict (rifa_id, user_id) do nothing;
-    delete from public.rifa_pedidos where rifa_id = p_rifa and user_id = v_user;
-    return 'adicionado';
-  end if;
-
   insert into public.rifa_convites (rifa_id, email, criado_por)
     values (p_rifa, v_email, auth.uid()) on conflict (rifa_id, lower(email)) do nothing;
   return 'convidado';

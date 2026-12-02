@@ -423,4 +423,26 @@ create policy comprovantes_insert on storage.objects for insert to authenticated
 -- (já públicos em rifa_publica; a tela de Configurações lia direto e falhava sem esta permissão)
 grant select (preco_centavos, data_sorteio, como_comprar) on public.rifas to authenticated;
 
+-- ============================================================ convidar não revela quem tem conta
+
+-- Sempre guarda convite pendente, tenha ou não conta com esse e-mail: a resposta é a mesma e
+-- não revela quem tem conta. A pessoa entra ao chamar aceitar_convites (login ou painel).
+create or replace function public.convidar_colaborador(p_rifa uuid, p_email text) returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  v_email text := lower(btrim(p_email));
+begin
+  perform public.exigir_dono(p_rifa);
+  if v_email is null or v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then
+    raise exception 'Informe um e-mail válido.';
+  end if;
+  insert into public.rifa_convites (rifa_id, email, criado_por)
+    values (p_rifa, v_email, auth.uid()) on conflict (rifa_id, lower(email)) do nothing;
+  return 'convidado';
+end;
+$$;
+
+revoke all on function public.convidar_colaborador(uuid, text) from public, anon, authenticated;
+grant execute on function public.convidar_colaborador(uuid, text) to authenticated;
+
 commit;

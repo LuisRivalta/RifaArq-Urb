@@ -25,8 +25,8 @@ declare
   j json;
   res json;
 begin
-  insert into auth.users (id, email) values
-    (ua, 'dono@teste.local'), (ub, 'colab@teste.local'), (uc, 'estranho@teste.local');
+  insert into auth.users (id, email, email_confirmed_at) values
+    (ua, 'dono@teste.local', now()), (ub, 'colab@teste.local', now()), (uc, 'estranho@teste.local', now());
   set local role authenticated;
 
   -- ---------------------------------------------------------------- dono cria rifa
@@ -63,8 +63,12 @@ begin
   assert msg like 'Limite de 50 rifas por conta%', '51ª rifa: ' || coalesce(msg, 'sem erro');
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
 
-  assert convidar_colaborador(r, 'COLAB@teste.local') = 'adicionado', 'conta existente vira membro';
+  -- mesma resposta com ou sem conta (não revela quem tem conta); entra ao aceitar
+  assert convidar_colaborador(r, 'COLAB@teste.local') = 'convidado', 'conta existente: convite pendente';
   assert convidar_colaborador(r, 'novo@teste.local') = 'convidado', 'e-mail sem conta vira convite';
+  perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
+  assert aceitar_convites() = 1, 'colaborador confirmado aceita o convite';
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
 
   insert into vendedores (rifa_id, nome) values (r, 'V1') returning id into vend;
   perform registrar_venda(r, '{1,2,3}', vend, 'Ana', 'dinheiro', null);
@@ -345,7 +349,8 @@ begin
   assert (select papel from minhas_rifas() where id = r) = 'superadmin', 'superadmin colaborador';
   assert (select count(*) from membros_rifa(r)) >= 1, 'superadmin vê membros';
   perform salvar_premiacao(r, '["1º"]'::jsonb);
-  assert convidar_colaborador(r, 'estranho@teste.local') = 'adicionado', 'superadmin convida';
+  assert convidar_colaborador(r, 'estranho@teste.local') = 'convidado', 'superadmin convida';
+  perform cancelar_convite(r, 'estranho@teste.local');
   perform remover_colaborador(r, uc);
   -- estranho (não membro, não superadmin) continua sem acesso
   perform set_config('request.jwt.claims', json_build_object('sub', uc, 'role', 'authenticated')::text, true);
@@ -454,8 +459,14 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', ug, 'role', 'authenticated')::text, true);
   assert pedir_entrada(tok) = 'pedido', 'G pede mais uma vez';
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
-  assert convidar_colaborador(r, 'link2@teste.local') = 'adicionado', 'G convidado direto';
-  assert (select count(*) from pedidos_rifa(r)) = 0, 'convidar apaga o pedido';
+  assert convidar_colaborador(r, 'link2@teste.local') = 'convidado', 'G convidado direto';
+  reset role;
+  update auth.users set email_confirmed_at = now() where id = ug;
+  set local role authenticated;
+  perform set_config('request.jwt.claims', json_build_object('sub', ug, 'role', 'authenticated')::text, true);
+  assert aceitar_convites() = 1, 'G aceita o convite';
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  assert (select count(*) from pedidos_rifa(r)) = 0, 'aceitar o convite apaga o pedido';
   reset role;
 
   raise notice 'TODOS OS TESTES PASSARAM';

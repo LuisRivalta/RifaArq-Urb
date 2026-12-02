@@ -195,13 +195,10 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
     if (!v) return setMsg({ ok: false, texto: 'Informe um celular com DDD.' })
     if (membros.some((m) => m.email.toLowerCase() === v.toLowerCase()))
       return setMsg({ ok: false, texto: 'Essa pessoa já faz parte da rifa.' })
-    const { data, error } = await supabase.rpc('convidar_colaborador', { p_rifa: rifaId, p_email: v })
+    const { error } = await supabase.rpc('convidar_colaborador', { p_rifa: rifaId, p_email: v })
     if (error) return setMsg({ ok: false, texto: error.message })
     setEmail('')
-    setMsg({
-      ok: true,
-      texto: data === 'adicionado' ? 'Adicionado(a) à rifa.' : 'Convite guardado. Peça para a pessoa criar a conta com este celular.',
-    })
+    setMsg({ ok: true, texto: 'Convite guardado. A pessoa entra na rifa ao entrar (ou criar a conta) com este celular.' })
     carregar()
   }
 
@@ -316,7 +313,6 @@ export function ColaboradoresRifa({ rifaId, dono = true }: { rifaId: string; don
           Celular
           <input type="tel" inputMode="tel" placeholder="(11) 99999-9999" value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
-        <p className="vazio-texto">Dica: peça para a pessoa criar a conta antes — assim ela entra na hora.</p>
         <div><button type="submit" className="primario">Adicionar</button></div>
       </form>
 
