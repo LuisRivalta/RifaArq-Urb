@@ -147,7 +147,7 @@ export function RegistroVenda({ rifaId, total, encerrada, vendedores, onRegistra
               />
               <label>
                 Comprador
-                <input value={comprador} onChange={(e) => setComprador(e.target.value)} autoComplete="off" />
+                <input value={comprador} onChange={(e) => setComprador(e.target.value)} autoComplete="off" maxLength={120} />
               </label>
             </div>
           </section>

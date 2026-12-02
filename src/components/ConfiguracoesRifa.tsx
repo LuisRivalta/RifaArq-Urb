@@ -63,9 +63,13 @@ export function ConfiguracoesRifa({ rifaId, codigo, nome, total, onMudou }: Prop
 
   async function salvarDados(e: FormEvent) {
     e.preventDefault()
+    const n = Number(totalEd)
+    if (!nomeEd.trim()) return setMsgDados({ ok: false, texto: 'Informe o nome da rifa.' })
+    if (totalEd.trim() === '' || !Number.isInteger(n) || n < 1 || n > 5000)
+      return setMsgDados({ ok: false, texto: 'A quantidade deve ser um número inteiro de 1 a 5000.' })
     const centavos = preco.trim() === '' ? null : Math.round(Number(preco.replace(',', '.')) * 100)
     if (centavos != null && !(centavos >= 0)) return setMsgDados({ ok: false, texto: 'Informe um preço válido, por exemplo 10,00.' })
-    const { error } = await supabase.rpc('atualizar_rifa', { p_rifa: rifaId, p_nome: nomeEd, p_total: Number(totalEd) })
+    const { error } = await supabase.rpc('atualizar_rifa', { p_rifa: rifaId, p_nome: nomeEd, p_total: n })
     if (error) return setMsgDados({ ok: false, texto: error.message })
     const info = await supabase.rpc('salvar_info_rifa', {
       p_rifa: rifaId,
@@ -143,11 +147,11 @@ export function ConfiguracoesRifa({ rifaId, codigo, nome, total, onMudou }: Prop
         <h3>Dados da rifa</h3>
         <label>
           Nome
-          <input value={nomeEd} onChange={(e) => setNomeEd(e.target.value)} />
+          <input value={nomeEd} onChange={(e) => setNomeEd(e.target.value)} maxLength={80} />
         </label>
         <label>
           Quantidade de números
-          <input type="number" min={1} value={totalEd} onChange={(e) => setTotalEd(e.target.value)} />
+          <input type="number" min={1} max={5000} step={1} value={totalEd} onChange={(e) => setTotalEd(e.target.value)} />
         </label>
         <label>
           Preço por número (R$, opcional)
@@ -179,7 +183,7 @@ export function ConfiguracoesRifa({ rifaId, codigo, nome, total, onMudou }: Prop
             <li key={p.id ?? `novo-${i}`} className="form linha">
               <label>
                 {i + 1}º prêmio
-                <input value={p.descricao} onChange={(e) => setPremios(premios.map((x, j) => (j === i ? { ...x, descricao: e.target.value } : x)))} />
+                <input value={p.descricao} maxLength={120} onChange={(e) => setPremios(premios.map((x, j) => (j === i ? { ...x, descricao: e.target.value } : x)))} />
               </label>
               {p.sorteado && <span className="sub">Sorteado</span>}
               <button type="button" className="secundario" aria-label={`Subir ${i + 1}º prêmio`} disabled={p.sorteado || i === 0 || premios[i - 1].sorteado} onClick={() => mover(i, -1)}>↑</button>
@@ -212,7 +216,7 @@ export function ConfiguracoesRifa({ rifaId, codigo, nome, total, onMudou }: Prop
                 <li key={i}>
                   <label>
                     {i + 1}º lugar
-                    <input value={d} onChange={(e) => setRanking(ranking.map((x, j) => (j === i ? e.target.value : x)))} />
+                    <input value={d} maxLength={120} onChange={(e) => setRanking(ranking.map((x, j) => (j === i ? e.target.value : x)))} />
                   </label>
                 </li>
               ))}

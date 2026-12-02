@@ -37,11 +37,40 @@ begin
   assert r is not null, 'dono deveria ver a rifa';
   assert (select papel from minhas_rifas() where id = r) = 'dono', 'criador deveria ser dono';
 
+  -- limites contra abuso
+  msg := null;
+  begin perform criar_rifa('Grande', 5001); exception when others then msg := sqlerrm; end;
+  assert msg = 'A quantidade de números deve ser de 1 a 5000.', 'criar 5001: ' || coalesce(msg, 'sem erro');
+  msg := null;
+  begin perform criar_rifa(repeat('x', 81), 10); exception when others then msg := sqlerrm; end;
+  assert msg = 'O nome da rifa deve ter até 80 caracteres.', 'nome longo: ' || coalesce(msg, 'sem erro');
+  msg := null;
+  begin perform atualizar_rifa(r, 'Rifa Teste Ação', 5001); exception when others then msg := sqlerrm; end;
+  assert msg = 'A quantidade de números deve ser de 1 a 5000.', 'atualizar 5001: ' || coalesce(msg, 'sem erro');
+  msg := null;
+  begin perform salvar_premios(r, jsonb_build_array(jsonb_build_object('descricao', repeat('x', 121)))); exception when others then msg := sqlerrm; end;
+  assert msg = 'A descrição do prêmio deve ter até 120 caracteres.', 'prêmio longo: ' || coalesce(msg, 'sem erro');
+  ok := false;
+  begin insert into vendedores (rifa_id, nome) values (r, repeat('x', 121)); ok := true; exception when others then null; end;
+  assert not ok, 'vendedor com nome longo';
+  reset role;
+  insert into rifas (codigo, nome, total_numeros, criada_por)
+    select 'limite-' || g, 'L', 1, uc from generate_series(1, 50) g;
+  set local role authenticated;
+  perform set_config('request.jwt.claims', json_build_object('sub', uc, 'role', 'authenticated')::text, true);
+  msg := null;
+  begin perform criar_rifa('Mais uma', 10); exception when others then msg := sqlerrm; end;
+  assert msg like 'Limite de 50 rifas por conta%', '51ª rifa: ' || coalesce(msg, 'sem erro');
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+
   assert convidar_colaborador(r, 'COLAB@teste.local') = 'adicionado', 'conta existente vira membro';
   assert convidar_colaborador(r, 'novo@teste.local') = 'convidado', 'e-mail sem conta vira convite';
 
   insert into vendedores (rifa_id, nome) values (r, 'V1') returning id into vend;
   perform registrar_venda(r, '{1,2,3}', vend, 'Ana', 'dinheiro', null);
+  msg := null;
+  begin perform registrar_venda(r, '{9}', vend, repeat('x', 121), 'dinheiro', null); exception when others then msg := sqlerrm; end;
+  assert msg = 'O nome do comprador deve ter até 120 caracteres.', 'comprador longo: ' || coalesce(msg, 'sem erro');
 
   -- Review Focus 3: número > total e redução abaixo do vendido
   msg := null;

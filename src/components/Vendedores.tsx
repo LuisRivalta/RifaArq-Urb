@@ -40,7 +40,7 @@ export function Vendedores({
       <form className="form linha" onSubmit={adicionar}>
         <label>
           Novo vendedor
-          <input value={nome} onChange={(e) => setNome(e.target.value)} />
+          <input value={nome} onChange={(e) => setNome(e.target.value)} maxLength={120} />
         </label>
         <button type="submit" className="primario">Adicionar</button>
       </form>

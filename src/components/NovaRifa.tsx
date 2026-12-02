@@ -11,7 +11,7 @@ export function NovaRifa({ onCancelar }: { onCancelar: () => void }) {
     e.preventDefault()
     const n = Number(total)
     if (!nome.trim()) return setErro('Informe o nome da rifa.')
-    if (!Number.isInteger(n) || n < 1 || n > 10000) return setErro('A quantidade deve ser um número inteiro de 1 a 10000.')
+    if (!Number.isInteger(n) || n < 1 || n > 5000) return setErro('A quantidade deve ser um número inteiro de 1 a 5000.')
     setErro('')
     setEnviando(true)
     try {
@@ -34,7 +34,7 @@ export function NovaRifa({ onCancelar }: { onCancelar: () => void }) {
       </label>
       <label>
         Quantidade de números
-        <input type="number" min={1} max={10000} step={1} value={total} onChange={(e) => setTotal(e.target.value)} required />
+        <input type="number" min={1} max={5000} step={1} value={total} onChange={(e) => setTotal(e.target.value)} required />
       </label>
       <div className="topo-acoes">
         <button type="button" className="secundario" onClick={onCancelar}>Cancelar</button>

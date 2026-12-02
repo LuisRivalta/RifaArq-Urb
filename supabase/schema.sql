@@ -8,7 +8,9 @@ create table public.rifas (
   id uuid primary key default gen_random_uuid(),
   codigo text not null unique,
   nome text not null check (btrim(nome) <> ''),
-  total_numeros int not null check (total_numeros >= 1),
+  total_numeros int not null,
+  constraint rifas_total_limite check (total_numeros between 1 and 5000),
+  constraint rifas_nome_limite check (char_length(nome) <= 80),
   criada_por uuid not null references auth.users,
   criada_em timestamptz not null default now(),
   encerrada_em timestamptz,
@@ -41,6 +43,7 @@ create table public.premios (
   rifa_id uuid not null references public.rifas on delete cascade,
   ordem int not null check (ordem >= 1),
   descricao text not null check (btrim(descricao) <> ''),
+  constraint premios_descricao_limite check (char_length(descricao) <= 120),
   unique (rifa_id, ordem)
 );
 
@@ -49,6 +52,7 @@ create table public.premios_ranking (
   rifa_id uuid not null references public.rifas on delete cascade,
   posicao int not null check (posicao >= 1),
   descricao text not null check (btrim(descricao) <> ''),
+  constraint premios_ranking_descricao_limite check (char_length(descricao) <= 120),
   unique (rifa_id, posicao)
 );
 
@@ -56,6 +60,7 @@ create table public.vendedores (
   id bigint generated always as identity primary key,
   rifa_id uuid not null references public.rifas on delete cascade,
   nome text not null check (btrim(nome) <> ''),
+  constraint vendedores_nome_limite check (char_length(nome) <= 120),
   criado_em timestamptz default now(),
   unique (rifa_id, nome),
   unique (rifa_id, id) -- alvo da FK composta de vendas (vendedor da mesma rifa)
@@ -68,6 +73,7 @@ create table public.vendas (
   numero int not null check (numero >= 1),
   vendedor_id bigint not null,
   comprador text not null check (btrim(comprador) <> ''),
+  constraint vendas_comprador_limite check (char_length(comprador) <= 120),
   pagamento text not null check (pagamento in ('pix', 'dinheiro')),
   comprovante_path text,
   registrado_por uuid not null default auth.uid() references auth.users,
@@ -231,7 +237,11 @@ declare
 begin
   if v_uid is null then raise exception 'Faça login para continuar.'; end if;
   if p_nome is null or btrim(p_nome) = '' then raise exception 'Informe o nome da rifa.'; end if;
-  if p_total is null or p_total < 1 then raise exception 'A quantidade de números deve ser pelo menos 1.'; end if;
+  if char_length(btrim(p_nome)) > 80 then raise exception 'O nome da rifa deve ter até 80 caracteres.'; end if;
+  if p_total is null or p_total < 1 or p_total > 5000 then raise exception 'A quantidade de números deve ser de 1 a 5000.'; end if;
+  if not public.eh_superadmin() and (select count(*) from public.rifas where criada_por = v_uid) >= 50 then
+    raise exception 'Limite de 50 rifas por conta atingido. Exclua uma rifa antiga para criar outra.';
+  end if;
 
   v_slug := translate(lower(btrim(p_nome)),
                       'áàâãäéèêëíìîïóòôõöúùûüçñ', 'aaaaaeeeeiiiiooooouuuucn');
@@ -265,7 +275,8 @@ declare
 begin
   perform public.exigir_dono(p_rifa);
   if p_nome is null or btrim(p_nome) = '' then raise exception 'Informe o nome da rifa.'; end if;
-  if p_total is null or p_total < 1 then raise exception 'A quantidade de números deve ser pelo menos 1.'; end if;
+  if char_length(btrim(p_nome)) > 80 then raise exception 'O nome da rifa deve ter até 80 caracteres.'; end if;
+  if p_total is null or p_total < 1 or p_total > 5000 then raise exception 'A quantidade de números deve ser de 1 a 5000.'; end if;
 
   perform 1 from public.rifas where id = p_rifa for update;
   select max(numero) into v_max from public.vendas where rifa_id = p_rifa;
@@ -403,6 +414,8 @@ begin
     raise exception 'Rifa encerrada: o sorteio já começou e não aceita novas vendas.';
   end if;
 
+  if p_comprador is null or btrim(p_comprador) = '' then raise exception 'Informe o comprador.'; end if;
+  if char_length(btrim(p_comprador)) > 120 then raise exception 'O nome do comprador deve ter até 120 caracteres.'; end if;
   if p_numeros is null or cardinality(p_numeros) = 0 then
     raise exception 'Informe ao menos um número.';
   end if;
@@ -634,6 +647,9 @@ begin
   if exists (select 1 from jsonb_array_elements(p_premios) e where btrim(coalesce(e->>'descricao', '')) = '') then
     raise exception 'Preencha a descrição de todos os prêmios.';
   end if;
+  if exists (select 1 from jsonb_array_elements(p_premios) e where char_length(btrim(e->>'descricao')) > 120) then
+    raise exception 'A descrição do prêmio deve ter até 120 caracteres.';
+  end if;
   perform 1 from public.rifas where id = p_rifa for update;
   if exists (select 1 from public.premios p join public.sorteios s on s.premio_id = p.id
               where p.rifa_id = p_rifa
@@ -679,6 +695,9 @@ begin
   if p_itens is null or jsonb_typeof(p_itens) <> 'array' then raise exception 'Lista de premiação inválida.'; end if;
   if exists (select 1 from jsonb_array_elements_text(p_itens) d where btrim(d) = '') then
     raise exception 'Preencha a descrição de todas as posições.';
+  end if;
+  if exists (select 1 from jsonb_array_elements_text(p_itens) d where char_length(btrim(d)) > 120) then
+    raise exception 'A descrição do prêmio deve ter até 120 caracteres.';
   end if;
   insert into public.premios_ranking (rifa_id, posicao, descricao)
     select p_rifa, ordinality, btrim(value) from jsonb_array_elements_text(p_itens) with ordinality

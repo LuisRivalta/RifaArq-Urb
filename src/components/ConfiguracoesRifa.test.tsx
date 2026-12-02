@@ -67,6 +67,14 @@ describe('ConfiguracoesRifa', () => {
     expect(m.rpc).toHaveBeenCalledWith('salvar_info_rifa', { p_rifa: 'r1', p_preco_centavos: null, p_data_sorteio: null, p_como_comprar: '' })
   })
 
+  it('quantidade vazia é recusada no navegador', async () => {
+    render(<ConfiguracoesRifa {...props} />)
+    await userEvent.clear(screen.getByLabelText('Quantidade de números'))
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar dados' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('de 1 a 5000')
+    expect(m.rpc).not.toHaveBeenCalled()
+  })
+
   it('preço em reais vira centavos', async () => {
     m.rpc.mockResolvedValue({ error: null })
     render(<ConfiguracoesRifa {...props} />)
