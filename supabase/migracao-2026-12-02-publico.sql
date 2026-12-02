@@ -400,4 +400,23 @@ grant execute on function public.criar_rifa(text, int), public.atualizar_rifa(uu
   public.registrar_venda(uuid, int[], bigint, text, text, text), public.salvar_premios(uuid, jsonb),
   public.salvar_premiacao(uuid, jsonb) to authenticated;
 
+-- ============================================================ storage: cota de comprovantes
+
+-- Cota de envio: até 200 comprovantes por rifa por hora (contra abuso do armazenamento).
+-- ponytail: contagem sem trava; envios simultâneos podem passar um pouco de 200.
+create or replace function public.comprovante_na_cota(p_name text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select count(*) < 200 from storage.objects
+   where bucket_id = 'comprovantes'
+     and name like substr(p_name, 1, 36) || '/%'
+     and created_at > now() - interval '1 hour';
+$$;
+revoke all on function public.comprovante_na_cota(text) from public, anon, authenticated;
+grant execute on function public.comprovante_na_cota(text) to authenticated;
+
+drop policy if exists comprovantes_insert on storage.objects;
+create policy comprovantes_insert on storage.objects for insert to authenticated
+  with check (bucket_id = 'comprovantes' and public.comprovante_permitido(name)
+              and public.comprovante_na_cota(name));
+
 commit;

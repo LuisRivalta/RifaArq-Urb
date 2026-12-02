@@ -163,6 +163,13 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   assert (select nome from vendedores where id = vend) = 'V1', 'estranho alterou/apagou vendedor';
   assert comprovante_permitido(r || '/' || gen_random_uuid() || '.jpg'), 'membro deveria acessar comprovante';
+  -- cota: 200 comprovantes por rifa por hora
+  assert comprovante_na_cota(r || '/' || gen_random_uuid() || '.jpg'), 'rifa sem envios deveria ter cota';
+  reset role;
+  insert into storage.objects (bucket_id, name)
+    select 'comprovantes', r || '/' || gen_random_uuid() || '.jpg' from generate_series(1, 200);
+  set local role authenticated;
+  assert not comprovante_na_cota(r || '/' || gen_random_uuid() || '.jpg'), '201º comprovante na hora deveria ser recusado';
   assert (select count(*) from membros_rifa(r)) = 2, 'deveria ter 2 membros';
 
   -- ---------------------------------------------------------------- anon
