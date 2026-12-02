@@ -1,4 +1,4 @@
--- Lote da Sorte: testes do banco com várias rifas. Rodar no SQL Editor DEPOIS de schema.sql
+-- Rifa Aí: testes do banco com várias rifas. Rodar no SQL Editor DEPOIS de schema.sql
 -- (ou da migração 2026-11-28-multi-rifas). Termina em ROLLBACK: nada fica gravado.
 begin;
 

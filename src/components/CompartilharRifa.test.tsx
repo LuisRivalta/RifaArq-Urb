@@ -38,7 +38,7 @@ describe('CompartilharRifa', () => {
     await userEvent.click(await pronto())
     expect(share).toHaveBeenCalled()
     const arg = (share.mock.calls[0] as unknown as [ShareData])[0]
-    expect(arg.title).toBe('Lote da Sorte')
+    expect(arg.title).toBe('Rifa Aí')
     expect(arg.files?.[0].name).toMatch(/^lote-da-sorte-\d{4}-\d{2}-\d{2}\.png$/)
   })
 

@@ -72,7 +72,7 @@ export default function Painel() {
       <header className="topo">
         <div>
           <h1 className="nome">Minhas rifas</h1>
-          <p className="sub">Lote da Sorte</p>
+          <p className="sub">Rifa Aí</p>
         </div>
         <div className="topo-acoes">
           <button className="primario" onClick={() => setNova(true)}>Nova rifa</button>

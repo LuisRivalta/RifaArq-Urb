@@ -28,7 +28,7 @@ export default function Convite({ token }: { token: string }) {
   return (
     <main className="pagina">
       <section className="form">
-        <h1>Lote da Sorte</h1>
+        <h1>Rifa Aí</h1>
         {info === undefined || sessao === undefined ? (
           <p className="vazio-texto">Carregando…</p>
         ) : info === null ? (

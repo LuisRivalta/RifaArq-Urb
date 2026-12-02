@@ -1,4 +1,4 @@
--- Lote da Sorte: ajustes para uso público (sorteio só pelo dono com histórico de reset,
+-- Rifa Aí: ajustes para uso público (sorteio só pelo dono com histórico de reset,
 -- convites só para contas confirmadas, limites contra abuso).
 -- Rodar no SQL Editor. Pode rodar de novo sem problema.
 

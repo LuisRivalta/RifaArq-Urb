@@ -217,7 +217,7 @@ export default function Publica({ codigo }: { codigo: string }) {
     <main className="pagina publica">
       <header className="publica-topo">
         <h1 className="nome">{rifa?.nome ?? 'Carregando…'}</h1>
-        <p className="sub">Lote da Sorte</p>
+        <p className="sub">Rifa Aí</p>
         {rifa && <AoVivo desde={atualizado} erro={erro} />}
         {rifa && (rifa.preco_centavos != null || rifa.data_sorteio) && (
           <p className="info-rifa">

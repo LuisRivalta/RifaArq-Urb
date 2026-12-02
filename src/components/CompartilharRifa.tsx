@@ -50,7 +50,7 @@ export function CompartilharRifa({ nome, total, vendidos }: { nome: string; tota
     setCopiado(false)
     if (navigator.canShare?.({ files: [file] })) {
       navigator
-        .share({ files: [file], title: 'Lote da Sorte', text: 'Números da rifa — os coloridos ainda estão livres!' })
+        .share({ files: [file], title: 'Rifa Aí', text: 'Números da rifa — os coloridos ainda estão livres!' })
         .catch((e: Error) => e?.name !== 'AbortError' && baixar(file))
     } else baixar(file)
   }

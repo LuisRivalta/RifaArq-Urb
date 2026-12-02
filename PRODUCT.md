@@ -34,11 +34,11 @@ Rifa do começo ao fim num só lugar, aberta a qualquer grupo: vendas por vended
 - Vendas com vários números, comprador, Pix (comprovante obrigatório) ou dinheiro; desfazer venda; trocar vendedor; editar nome do vendedor.
 - O primeiro sorteio encerra as vendas daquela rifa.
 - Stack existente: React + Vite + TypeScript, Supabase (Auth, banco com RLS, Storage), deploy na Vercel.
-- **Em aberto:** o nome do produto. "Lote da Sorte" é o nome atual, ainda não decidido como definitivo.
+- **Nome:** Rifa Aí (endereço sem acento: `rifaai`). O domínio interno `@tel.lotedasorte.app` dos logins por celular continua o mesmo, porque trocá-lo quebraria as contas existentes.
 
 ## Brand Commitments
 
-- Nome atual "Lote da Sorte" (provisório, ver Capabilities and Constraints).
+- Nome: Rifa Aí.
 - Tom em português do Brasil, direto e acolhedor; mensagens neutras quanto a gênero.
 
 ## Evidence on Hand

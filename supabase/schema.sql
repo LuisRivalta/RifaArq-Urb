@@ -1,4 +1,4 @@
--- Lote da Sorte: schema com várias rifas. Rodar uma vez, em projeto novo, no SQL Editor do
+-- Rifa Aí: schema com várias rifas. Rodar uma vez, em projeto novo, no SQL Editor do
 -- Supabase (Postgres 15+). A migração 2026-11-28-multi-rifas reaproveita este mesmo conteúdo.
 -- Regras: cada rifa isolada por RLS (membro), escrita sensível só por funções security definer.
 

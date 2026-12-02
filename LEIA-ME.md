@@ -1,4 +1,4 @@
-# Lote da Sorte: guia de várias rifas
+# Rifa Aí: guia de várias rifas
 
 O site agora comporta **várias rifas**. Cada rifa tem um **dono** (quem criou), que pode convidar **colaboradores** (quem ajuda a vender). Cada rifa tem o seu **link público**, onde qualquer pessoa vê os números vendidos, o ranking e os ganhadores. Os organizadores entram com e-mail e senha, criados no próprio site.
 

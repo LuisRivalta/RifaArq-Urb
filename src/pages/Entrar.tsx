@@ -70,7 +70,7 @@ export default function Entrar() {
     <main className="pagina">
       <form className="form" onSubmit={enviar}>
         <a href="#/" className="acesso-comissao">← Voltar ao início</a>
-        <h1>Lote da Sorte</h1>
+        <h1>Rifa Aí</h1>
         <div className="abas" role="tablist" aria-label="Acesso">
           <button type="button" role="tab" aria-selected={modo === 'entrar'} onClick={() => setModo('entrar')}>
             Entrar
