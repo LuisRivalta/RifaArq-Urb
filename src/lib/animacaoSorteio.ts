@@ -47,10 +47,12 @@ export async function animarSorteio({ candidatos, vencedor, celula, titulo, deta
     cel.scrollIntoView?.({ block: 'center', behavior: calmo() ? 'auto' : 'smooth' })
     if (!calmo()) {
       await espera(350)
-      await cel.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(1)' }], {
-        duration: 520,
-        easing: 'cubic-bezier(.34,1.56,.64,1)',
-      }).finished
+      await cel
+        .animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(1)' }], {
+          duration: 520,
+          easing: 'cubic-bezier(.34,1.56,.64,1)',
+        })
+        .finished.catch(() => {})
     }
   }
   await vitoria(cel, vencedor, titulo, detalhe)
@@ -101,13 +103,16 @@ async function vitoria(origem: HTMLElement | null, vencedor: number, titulo: str
   }
   const r = origem.getBoundingClientRect()
   cena.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, fill: 'forwards' })
-  await v.animate(
-    [
-      { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', fontSize: r.width * 0.36 + 'px', borderWidth: '2px' },
-      { ...fim, borderWidth: '6px' },
-    ],
-    { duration: 900, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'forwards' },
-  ).finished
+  await v
+    .animate(
+      [
+        { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', fontSize: r.width * 0.36 + 'px', borderWidth: '2px' },
+        { ...fim, borderWidth: '6px' },
+      ],
+      { duration: 900, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'forwards' },
+    )
+    .finished.catch(() => {})
+  if (!cena.isConnected) return fechou
 
   for (const [atraso, escala] of [[0, 2.6], [140, 3.6]]) {
     const anel = document.createElement('div')

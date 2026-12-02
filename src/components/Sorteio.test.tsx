@@ -70,18 +70,19 @@ describe('Sorteio', () => {
     expect(screen.getByRole('button', { name: 'Sortear próximo prêmio' })).toBeDisabled()
   })
 
-  it('sorteio sequencial: lista atualiza e o botão some quando todos saem', async () => {
+  it('sorteio sequencial: confirma no modal, atualiza lista e o botão some quando todos saem', async () => {
     m.premios = PREMIOS
     m.vendas = [{ numero: 5 }, { numero: 24 }]
     const onSorteou = vi.fn()
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
     m.rpc.mockImplementationOnce(() => {
       m.sorteios = [ganhou(1, 24)]
       return Promise.resolve({ data: { premio: 'Bicicleta', ordem: 1, numero: 24, vendedor: 'Ana', comprador: 'Beto' }, error: null })
     })
     render(<Sorteio rifaId="r1" dono onSorteou={onSorteou} />)
     await userEvent.click(await screen.findByRole('button', { name: 'Sortear próximo prêmio' }))
-    expect(confirm.mock.calls[0][0]).toMatch(/definitivo.*encerradas/)
+    const modal = screen.getByRole('dialog')
+    expect(modal).toHaveTextContent(/Realmente deseja realizar o sorteio.*1º prêmio \(Bicicleta\).*Após realizado/i)
+    await userEvent.click(within(modal).getByRole('button', { name: 'Realizar sorteio' }))
     expect(m.rpc).toHaveBeenCalledWith('sortear_proximo', { p_rifa: 'r1' })
     const lista = screen.getByRole('list', { name: 'Prêmios' })
     expect(await within(lista).findByText(/Número 24/)).toBeInTheDocument()
@@ -94,32 +95,76 @@ describe('Sorteio', () => {
       return Promise.resolve({ data: { premio: 'Cesta', ordem: 2, numero: 5, vendedor: 'Ana', comprador: 'Beto' }, error: null })
     })
     await userEvent.click(screen.getByRole('button', { name: 'Sortear próximo prêmio' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Realizar sorteio' }))
     expect(await within(lista).findByText(/Número 5/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Sortear próximo prêmio' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Resetar sorteio' })).toBeInTheDocument()
   })
 
   it('erro do banco é mostrado', async () => {
     m.premios = PREMIOS
     m.vendas = [{ numero: 5 }]
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     m.rpc.mockResolvedValue({ data: null, error: { message: 'Todos os prêmios já foram sorteados' } })
     render(<Sorteio rifaId="r1" dono />)
     await userEvent.click(await screen.findByRole('button', { name: 'Sortear próximo prêmio' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Realizar sorteio' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Todos os prêmios já foram sorteados')
   })
 
-  it('cancelar o confirm não sorteia; duplo clique gera uma chamada', async () => {
+  it('cancelar a confirmação não sorteia; confirmar dispara uma única chamada', async () => {
     m.premios = PREMIOS
     m.vendas = [{ numero: 5 }]
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     m.rpc.mockReturnValue(new Promise(() => {}))
     render(<Sorteio rifaId="r1" dono />)
-    const botao = await screen.findByRole('button', { name: 'Sortear próximo prêmio' })
-    await userEvent.click(botao)
+    await userEvent.click(await screen.findByRole('button', { name: 'Sortear próximo prêmio' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancelar' }))
     expect(m.rpc).not.toHaveBeenCalled()
-    confirm.mockReturnValue(true)
-    await userEvent.dblClick(botao)
+    await userEvent.click(screen.getByRole('button', { name: 'Sortear próximo prêmio' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Realizar sorteio' }))
     expect(m.rpc).toHaveBeenCalledTimes(1)
+  })
+
+  it('resetar sorteio: só aparece para dono quando já há sorteado, exige confirmação e reabre o botão', async () => {
+    m.premios = [PREMIOS[0]]
+    m.vendas = [{ numero: 24 }]
+    m.sorteios = [ganhou(1, 24)]
+    const onSorteou = vi.fn()
+    const { unmount } = render(<Sorteio rifaId="r1" dono={false} onSorteou={onSorteou} />)
+    expect(await screen.findByText(/Número 24/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Resetar sorteio' })).toBeNull()
+    unmount()
+
+    render(<Sorteio rifaId="r1" dono onSorteou={onSorteou} />)
+    const botaoReset = await screen.findByRole('button', { name: 'Resetar sorteio' })
+    expect(screen.queryByRole('button', { name: 'Sortear próximo prêmio' })).toBeNull()
+
+    await userEvent.click(botaoReset)
+    const modal = screen.getByRole('dialog')
+    expect(modal).toHaveTextContent(/Realmente deseja resetar o sorteio/i)
+    await userEvent.click(within(modal).getByRole('button', { name: 'Cancelar' }))
+    expect(m.rpc).not.toHaveBeenCalled()
+
+    m.rpc.mockImplementationOnce(() => {
+      m.sorteios = []
+      return Promise.resolve({ data: null, error: null })
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Resetar sorteio' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirmar reset' }))
+    expect(m.rpc).toHaveBeenCalledWith('resetar_sorteio', { p_rifa: 'r1' })
+    expect(await screen.findByRole('button', { name: 'Sortear próximo prêmio' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'Resetar sorteio' })).toBeNull()
+    expect(onSorteou).toHaveBeenCalled()
+  })
+
+  it('erro ao resetar sorteio é mostrado', async () => {
+    m.premios = [PREMIOS[0]]
+    m.vendas = [{ numero: 24 }]
+    m.sorteios = [ganhou(1, 24)]
+    m.rpc.mockResolvedValue({ data: null, error: { message: 'Só o dono da rifa pode fazer isso.' } })
+    render(<Sorteio rifaId="r1" dono />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Resetar sorteio' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirmar reset' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Só o dono da rifa pode fazer isso.')
   })
 
   it('mostra erro quando a carga falha', async () => {

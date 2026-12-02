@@ -244,6 +244,23 @@ begin
   exception when others then msg := sqlerrm; end;
   assert msg = 'Prêmio não encontrado nesta rifa.', 'prêmio de outra rifa: ' || coalesce(msg, 'sem erro');
 
+  -- resetar sorteio: só dono/superadmin; limpa sorteios e reabre vendas
+  perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
+  msg := null;
+  begin perform resetar_sorteio(r); exception when others then msg := sqlerrm; end;
+  assert msg = 'Só o dono da rifa pode fazer isso.', 'colaborador resetou sorteio: ' || coalesce(msg, 'sem erro');
+  perform set_config('request.jwt.claims', json_build_object('sub', uc, 'role', 'authenticated')::text, true);
+  msg := null;
+  begin perform resetar_sorteio(r2); exception when others then msg := sqlerrm; end;
+  assert msg = 'Você não tem acesso a esta rifa.', 'estranho resetou sorteio: ' || coalesce(msg, 'sem erro');
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  perform resetar_sorteio(r2);
+  assert (select count(*) from sorteios where rifa_id = r2) = 0, 'sorteios deveriam ter sido limpos';
+  assert (select encerrada_em is null from rifas where id = r2), 'rifa deveria estar reaberta';
+  perform registrar_venda(r2, '{2}', vend2, 'Duda', 'dinheiro', null);
+  res := sortear_proximo(r2);
+  assert (res->>'ordem')::int = 1, 'sorteio após reset deveria voltar ao 1º prêmio: ' || res;
+
   -- excluir rifa
   msg := null;
   begin perform excluir_rifa(r2, 'errado'); exception when others then msg := sqlerrm; end;

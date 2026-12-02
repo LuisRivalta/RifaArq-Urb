@@ -496,6 +496,16 @@ begin
 end;
 $$;
 
+create or replace function public.resetar_sorteio(p_rifa uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.exigir_dono(p_rifa);
+  perform 1 from public.rifas where id = p_rifa for update;
+  delete from public.sorteios where rifa_id = p_rifa;
+  update public.rifas set encerrada_em = null where id = p_rifa;
+end;
+$$;
+
 -- ============================================================ colaboradores
 
 create or replace function public.convidar_colaborador(p_rifa uuid, p_email text) returns text
@@ -811,7 +821,7 @@ revoke all on function
   public.criar_rifa(text, int), public.atualizar_rifa(uuid, text, int),
   public.excluir_rifa(uuid, text), public.minhas_rifas(), public.rifa_publica(text),
   public.registrar_venda(uuid, int[], bigint, text, text, text), public.desfazer_venda(bigint),
-  public.sortear_proximo(uuid), public.convidar_colaborador(uuid, text),
+  public.sortear_proximo(uuid), public.resetar_sorteio(uuid), public.convidar_colaborador(uuid, text),
   public.remover_colaborador(uuid, uuid), public.cancelar_convite(uuid, text),
   public.aceitar_convites(), public.membros_rifa(uuid),
   public.salvar_premios(uuid, jsonb), public.salvar_premiacao(uuid, jsonb)
@@ -821,7 +831,7 @@ grant execute on function
   public.criar_rifa(text, int), public.atualizar_rifa(uuid, text, int),
   public.excluir_rifa(uuid, text), public.minhas_rifas(), public.rifa_publica(text),
   public.registrar_venda(uuid, int[], bigint, text, text, text), public.desfazer_venda(bigint),
-  public.sortear_proximo(uuid), public.convidar_colaborador(uuid, text),
+  public.sortear_proximo(uuid), public.resetar_sorteio(uuid), public.convidar_colaborador(uuid, text),
   public.remover_colaborador(uuid, uuid), public.cancelar_convite(uuid, text),
   public.aceitar_convites(), public.membros_rifa(uuid),
   public.salvar_premios(uuid, jsonb), public.salvar_premiacao(uuid, jsonb)

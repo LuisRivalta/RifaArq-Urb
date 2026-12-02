@@ -18,7 +18,9 @@ export function Sorteio({ rifaId, dono, onSorteou }: Props) {
   const [erro, setErro] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [erroCarga, setErroCarga] = useState('')
+  const [confirmacao, setConfirmacao] = useState<'sortear' | 'resetar' | null>(null)
   const travado = useRef(false)
+  const dialogo = useRef<HTMLDialogElement>(null)
 
   const carregar = useCallback(async () => {
     const [p, s, v] = await Promise.all([
@@ -43,18 +45,34 @@ export function Sorteio({ rifaId, dono, onSorteou }: Props) {
     carregar()
   }, [carregar])
 
+  useEffect(() => {
+    const d = dialogo.current
+    if (!d) return
+    if (confirmacao && !d.open) {
+      if (d.showModal) d.showModal()
+      else d.setAttribute('open', '') // jsdom
+    } else if (!confirmacao && d.open) {
+      if (d.close) d.close()
+      else d.removeAttribute('open')
+    }
+  }, [confirmacao])
+
+  function fecharConfirmacao() {
+    const d = dialogo.current
+    if (d?.open) {
+      if (d.close) d.close()
+      else d.removeAttribute('open')
+    }
+    setConfirmacao(null)
+  }
+
   const proximo = premios.find((p) => !ganhadores.has(p.id))
   const jaSaiu = new Set([...ganhadores.values()].map((g) => g.numero))
   const restantes = numeros.filter((n) => !jaSaiu.has(n))
 
   async function sortear() {
+    fecharConfirmacao()
     if (travado.current || !proximo) return
-    if (
-      !window.confirm(
-        `Sortear o ${proximo.ordem}º prêmio (${proximo.descricao})? O resultado é definitivo e as vendas ficam encerradas.`,
-      )
-    )
-      return
     travado.current = true
     setEnviando(true)
     setErro('')
@@ -79,17 +97,35 @@ export function Sorteio({ rifaId, dono, onSorteou }: Props) {
     // a grade com os concorrentes aparece e se apaga até sobrar o vencedor
     const candidatos = [...restantes].sort((a, b) => a - b)
     setGirando(candidatos)
-    await new Promise((ok) => requestAnimationFrame(() => ok(null)))
-    await animarSorteio({
-      candidatos,
-      vencedor: r.numero,
-      celula: (n) => document.getElementById(`sorteio-${n}`),
-      titulo: `${r.ordem}º prêmio · ${r.premio}`,
-      detalhe: [r.comprador && `Comprador: ${r.comprador}`, r.vendedor && `Vendedor: ${r.vendedor}`].filter(Boolean).join(' · '),
-    })
-    setGirando(null)
-    setUltimo(r)
-    fim()
+    try {
+      await new Promise((ok) => requestAnimationFrame(() => ok(null)))
+      await animarSorteio({
+        candidatos,
+        vencedor: r.numero,
+        celula: (n) => document.getElementById(`sorteio-${n}`),
+        titulo: `${r.ordem}º prêmio · ${r.premio}`,
+        detalhe: [r.comprador && `Comprador: ${r.comprador}`, r.vendedor && `Vendedor: ${r.vendedor}`].filter(Boolean).join(' · '),
+      })
+    } finally {
+      setGirando(null)
+      setUltimo(r)
+      fim()
+    }
+  }
+
+  async function resetar() {
+    fecharConfirmacao()
+    if (travado.current) return
+    travado.current = true
+    setEnviando(true)
+    setErro('')
+    const { error } = await supabase.rpc('resetar_sorteio', { p_rifa: rifaId })
+    if (error) setErro(error.message)
+    else setUltimo(null)
+    travado.current = false
+    setEnviando(false)
+    carregar()
+    onSorteou?.()
   }
 
   if (!pronto) return null
@@ -100,6 +136,7 @@ export function Sorteio({ rifaId, dono, onSorteou }: Props) {
         {dono ? 'Cadastre os prêmios nas Configurações' : 'O dono ainda não cadastrou os prêmios'}
       </p>
     )
+  const podeResetar = dono && ganhadores.size > 0
   return (
     <section className="sorteio">
       <ol className="lista" aria-label="Prêmios">
@@ -135,11 +172,85 @@ export function Sorteio({ rifaId, dono, onSorteou }: Props) {
       {numeros.length === 0 && <p>Nenhum número vendido ainda</p>}
       {numeros.length > 0 && proximo && restantes.length === 0 && <p>Não há mais números para sortear</p>}
       {erro && <p role="alert" className="aviso">{erro}</p>}
-      {proximo && (
-        <button className="primario" onClick={sortear} disabled={restantes.length === 0 || girando !== null || enviando}>
-          Sortear próximo prêmio
-        </button>
+      {(proximo || podeResetar) && (
+        <div className="sorteio-acoes">
+          {proximo && (
+            <button
+              type="button"
+              className="primario"
+              onClick={() => setConfirmacao('sortear')}
+              disabled={restantes.length === 0 || girando !== null || enviando}
+            >
+              Sortear próximo prêmio
+            </button>
+          )}
+          {podeResetar && (
+            <button
+              type="button"
+              className="secundario perigo"
+              onClick={() => setConfirmacao('resetar')}
+              disabled={girando !== null || enviando}
+            >
+              Resetar sorteio
+            </button>
+          )}
+        </div>
       )}
+      <dialog
+        ref={dialogo}
+        className="modal modal-confirmacao"
+        aria-labelledby="sorteio-confirmacao-titulo"
+        onClick={(e) => e.target === e.currentTarget && fecharConfirmacao()}
+        onCancel={(e) => {
+          e.preventDefault()
+          fecharConfirmacao()
+        }}
+      >
+        {confirmacao === 'sortear' && proximo && (
+          <div className="modal-corpo">
+            <header className="modal-topo">
+              <h2 id="sorteio-confirmacao-titulo">Confirmar sorteio</h2>
+              <button type="button" className="fechar" aria-label="Fechar" onClick={fecharConfirmacao}>
+                ×
+              </button>
+            </header>
+            <p className="modal-texto">
+              Realmente deseja realizar o sorteio do <b>{proximo.ordem}º prêmio ({proximo.descricao})</b>? Após realizado, o
+              ganhador aparece na página pública e as vendas ficam encerradas.
+            </p>
+            <footer className="modal-rodape">
+              <button type="button" className="secundario" onClick={fecharConfirmacao}>
+                Cancelar
+              </button>
+              <button type="button" className="primario" onClick={sortear}>
+                Realizar sorteio
+              </button>
+            </footer>
+          </div>
+        )}
+        {confirmacao === 'resetar' && (
+          <div className="modal-corpo">
+            <header className="modal-topo">
+              <h2 id="sorteio-confirmacao-titulo">Resetar sorteio</h2>
+              <button type="button" className="fechar" aria-label="Fechar" onClick={fecharConfirmacao}>
+                ×
+              </button>
+            </header>
+            <p className="modal-texto">
+              Realmente deseja resetar o sorteio? Todos os ganhadores já sorteados serão apagados, o resultado sairá da página
+              pública e as vendas serão reabertas.
+            </p>
+            <footer className="modal-rodape">
+              <button type="button" className="secundario" onClick={fecharConfirmacao}>
+                Cancelar
+              </button>
+              <button type="button" className="secundario perigo" onClick={resetar}>
+                Confirmar reset
+              </button>
+            </footer>
+          </div>
+        )}
+      </dialog>
     </section>
   )
 }

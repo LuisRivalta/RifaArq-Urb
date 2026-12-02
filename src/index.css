@@ -633,3 +633,13 @@ body:has(.barra) .credito { padding-bottom: 110px; }
 
 /* Pódio: nome em até duas linhas no celular */
 .podio-nome { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; overflow-wrap: anywhere; }
+
+/* Ações do sorteio e modal de confirmação */
+.sorteio-acoes { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+button.perigo { color: var(--erro); border-color: var(--erro); }
+.modal.modal-confirmacao {
+  width: min(460px, 100vw - 32px); max-width: calc(100vw - 32px); height: auto; max-height: calc(100dvh - 32px);
+  margin: auto; border-radius: 16px; border: 1px solid var(--borda);
+}
+.modal-confirmacao .modal-texto { margin: 16px 18px; line-height: 1.5; }
+.modal-confirmacao .modal-rodape { justify-content: flex-end; }
