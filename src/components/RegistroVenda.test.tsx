@@ -12,7 +12,7 @@ vi.mock('../lib/supabase', () => ({
   supabase: {
     rpc: m.rpc,
     from: () => ({
-      select: () => ({ eq: () => Promise.resolve({ data: m.vendidos.map((numero) => ({ numero })), error: null }) }),
+      select: () => ({ eq: () => ({ order: () => ({ range: () => Promise.resolve({ data: m.vendidos.map((numero) => ({ numero })), error: null }) }) }) }),
     }),
     storage: { from: () => ({ upload: m.upload, remove: m.remove }) },
   },

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { buscarTodas } from '../lib/buscarTodas'
 
 type Venda = {
   id: number
@@ -19,11 +20,14 @@ export function Vendas({ rifaId, encerrada }: { rifaId: string; encerrada?: bool
 
   const carregar = useCallback(async () => {
     const [{ data, error }, vs] = await Promise.all([
-      supabase
-        .from('vendas')
-        .select('id, numero, comprador, pagamento, comprovante_path, vendedor_id, vendedores(nome)')
-        .eq('rifa_id', rifaId)
-        .order('numero'),
+      buscarTodas((de, ate) =>
+        supabase
+          .from('vendas')
+          .select('id, numero, comprador, pagamento, comprovante_path, vendedor_id, vendedores(nome)')
+          .eq('rifa_id', rifaId)
+          .order('numero')
+          .range(de, ate),
+      ),
       supabase.from('vendedores').select('id, nome').eq('rifa_id', rifaId).order('nome'),
     ])
     if (error) setErro(error.message)

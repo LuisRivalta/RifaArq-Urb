@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 let resposta: Promise<unknown> = new Promise(() => {})
-vi.mock('../lib/supabase', () => ({ supabase: { from: () => ({ select: () => ({ eq: () => resposta }) }) } }))
+vi.mock('../lib/supabase', () => ({ supabase: { from: () => ({ select: () => ({ eq: () => ({ order: () => ({ range: () => resposta }) }) }) }) } }))
 vi.mock('../lib/imagemRifa', () => ({ gerarImagemRifa: () => new Promise(() => {}) }))
 
 import { NumerosComissao } from './NumerosComissao'

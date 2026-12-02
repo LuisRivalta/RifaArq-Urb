@@ -18,7 +18,7 @@ vi.mock('../lib/supabase', () => ({
         eq: (_c: string, v: unknown) => {
           m.eqs.push(v)
           const r = () => Promise.resolve({ data: t === 'premios' ? m.premios : t === 'sorteios' ? m.sorteios : m.vendas, error: m.erroSelect })
-          return Object.assign(r(), { order: r })
+          return Object.assign(r(), { order: () => Object.assign(r(), { range: r }) })
         },
       }),
     }),

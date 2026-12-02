@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { buscarTodas } from '../lib/buscarTodas'
 import { mesmoConjunto } from '../lib/numeros'
 import { Grade } from './Grade'
 import { CompartilharRifa } from './CompartilharRifa'
@@ -12,7 +13,9 @@ export function NumerosComissao({ rifaId, nome, total }: { rifaId: string; nome:
 
   const carregar = useCallback(async () => {
     setCarregando(true)
-    const { data, error } = await supabase.from('vendas').select('numero').eq('rifa_id', rifaId)
+    const { data, error } = await buscarTodas((de, ate) =>
+      supabase.from('vendas').select('numero').eq('rifa_id', rifaId).order('numero').range(de, ate),
+    )
     if (!vivo.current) return
     setCarregando(false)
     if (error || !data) return setErro(true) // mantém os últimos dados válidos

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { buscarTodas } from '../lib/buscarTodas'
 
 type Props = { rifaId: string; total: number; valor: number[]; onChange: (numeros: number[]) => void; desabilitado?: boolean }
 
@@ -28,7 +29,9 @@ export function EscolhaNumeros({ rifaId, total, valor, onChange, desabilitado }:
     setErro('')
     setAberto(true)
     const meu = ++pedido.current
-    const { data, error } = await supabase.from('vendas').select('numero').eq('rifa_id', rifaId)
+    const { data, error } = await buscarTodas((de, ate) =>
+      supabase.from('vendas').select('numero').eq('rifa_id', rifaId).order('numero').range(de, ate),
+    )
     if (meu !== pedido.current) return
     if (error) {
       setErro('Não foi possível carregar os números vendidos. O registro ainda confere no envio.')

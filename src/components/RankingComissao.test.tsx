@@ -14,7 +14,12 @@ const vendas = [
 vi.mock('../lib/supabase', () => ({
   supabase: {
     from: (t: string) => ({
-      select: () => ({ eq: () => Promise.resolve({ data: t === 'vendas' ? vendas : t === 'premios_ranking' ? [{ posicao: 1, descricao: 'R$ 50' }, { posicao: 3, descricao: 'Brinde' }] : vendedores, error: null }) }),
+      select: () => ({
+        eq: () => {
+          const r = Promise.resolve({ data: t === 'vendas' ? vendas : t === 'premios_ranking' ? [{ posicao: 1, descricao: 'R$ 50' }, { posicao: 3, descricao: 'Brinde' }] : vendedores, error: null })
+          return Object.assign(r, { order: () => ({ range: () => r }) })
+        },
+      }),
     }),
   },
 }))

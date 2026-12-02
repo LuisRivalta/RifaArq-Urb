@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { buscarTodas } from '../lib/buscarTodas'
 import { animarSorteio } from '../lib/animacaoSorteio'
 
 type Premio = { id: number; ordem: number; descricao: string }
@@ -26,7 +27,7 @@ export function Sorteio({ rifaId, dono, onSorteou }: Props) {
     const [p, s, v] = await Promise.all([
       supabase.from('premios').select('id, ordem, descricao').eq('rifa_id', rifaId).order('ordem'),
       supabase.from('sorteios').select('premio_id, vendas(numero, comprador, vendedores(nome))').eq('rifa_id', rifaId),
-      supabase.from('vendas').select('numero').eq('rifa_id', rifaId),
+      buscarTodas((de, ate) => supabase.from('vendas').select('numero').eq('rifa_id', rifaId).order('numero').range(de, ate)),
     ])
     const falha = p.error ?? s.error ?? v.error
     if (falha) {

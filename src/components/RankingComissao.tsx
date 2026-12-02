@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { buscarTodas } from '../lib/buscarTodas'
 import { posicoes } from '../lib/ranking'
 
 type Venda = { id: number; numero: number; pagamento: 'pix' | 'dinheiro'; vendedor_id: number }
@@ -12,7 +13,9 @@ export function RankingComissao({ rifaId }: { rifaId: string }) {
 
   const carregar = useCallback(async () => {
     const [v, s, p] = await Promise.all([
-      supabase.from('vendas').select('id, numero, pagamento, vendedor_id').eq('rifa_id', rifaId),
+      buscarTodas((de, ate) =>
+        supabase.from('vendas').select('id, numero, pagamento, vendedor_id').eq('rifa_id', rifaId).order('numero').range(de, ate),
+      ),
       supabase.from('vendedores').select('id, nome').eq('rifa_id', rifaId),
       supabase.from('premios_ranking').select('posicao, descricao').eq('rifa_id', rifaId),
     ])

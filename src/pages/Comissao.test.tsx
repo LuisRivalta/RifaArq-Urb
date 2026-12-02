@@ -22,8 +22,8 @@ vi.mock('../lib/supabase', () => {
         select: () => ({
           eq: () =>
             t === 'vendas'
-              ? Promise.resolve({ data: [{ numero: 7 }], error: null })
-              : { order: () => lista },
+              ? { order: () => ({ range: () => Promise.resolve({ data: [{ numero: 7 }], error: null }) }) }
+              : { order: () => lista, maybeSingle: () => Promise.resolve({ data: null, error: null }) },
         }),
       }),
     },
