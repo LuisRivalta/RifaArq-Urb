@@ -163,6 +163,10 @@ begin
   set local role authenticated;
   perform set_config('request.jwt.claims', json_build_object('sub', ud, 'role', 'authenticated')::text, true);
   assert not eh_membro(r), 'D ainda não é membro';
+  assert aceitar_convites() = 0, 'e-mail não confirmado não aceita convite';
+  reset role;
+  update auth.users set email_confirmed_at = now() where id = ud;
+  set local role authenticated;
   assert aceitar_convites() = 1, 'deveria aceitar 1 convite';
   assert eh_membro(r) and not eh_dono(r), 'D deveria ser colaborador';
   assert aceitar_convites() = 0, 'convite já consumido';

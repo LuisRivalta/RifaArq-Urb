@@ -589,9 +589,10 @@ end;
 $$;
 
 -- Chamada após login/cadastro: convites do e-mail do usuário viram participação.
--- RISCO ACEITO: a confirmação de e-mail está desligada, então quem criar conta com um e-mail
--- convidado (sem ser o dono dele) toma o convite. Prefira convidar quem já tem conta: entra na
--- hora e não fica convite pendente.
+-- Convite por e-mail só vale para conta com e-mail confirmado (senão quem criasse a conta com o
+-- e-mail de outra pessoa tomaria o convite). Login por celular usa e-mail interno
+-- (@tel.lotedasorte.app) que nunca é confirmado: esse continua aceito, mesmo risco de antes
+-- (sem SMS, quem cria a conta com o celular convidado leva o convite).
 create or replace function public.aceitar_convites() returns int
 language plpgsql security definer set search_path = public as $$
 declare
@@ -600,7 +601,9 @@ declare
   v_n int;
 begin
   if v_uid is null then raise exception 'Faça login para continuar.'; end if;
-  select lower(email) into v_email from auth.users where id = v_uid;
+  select lower(email) into v_email from auth.users
+   where id = v_uid
+     and (email_confirmed_at is not null or lower(email) like '%@tel.lotedasorte.app');
   if v_email is null then return 0; end if;
 
   insert into public.rifa_membros (rifa_id, user_id, papel)
