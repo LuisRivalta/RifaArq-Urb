@@ -100,6 +100,8 @@ export default function Publica({ codigo }: { codigo: string }) {
     ultima.current = r
     // reset do sorteio: o prêmio que voltou a pendente sai dos vistos
     for (const o of [...vistos.current.keys()]) if (!sorteados.some((p) => p.ordem === o)) vistos.current.delete(o)
+    // e o que estava na fila sai se o reset o apagou (ou se foi sorteado outro número)
+    fila.current = fila.current.filter((f) => sorteados.some((p) => p.ordem === f.ordem && p.numero === f.numero))
     for (const p of sorteados)
       if (!vistos.current.has(p.ordem) && !fila.current.some((f) => f.ordem === p.ordem)) fila.current.push(p)
     if (!revelando.current) revelarProximo()
