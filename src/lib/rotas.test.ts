@@ -23,8 +23,8 @@ describe('lerRota', () => {
     expect(lerRota('#/r/')).toEqual({ tipo: 'painel' })
   })
   it('ignora barra final e maiúsculas só no prefixo; código e token ficam como vieram', () => {
-    expect(lerRota('#/R/ABC-x1z/')).toEqual({ tipo: 'publica', codigo: 'ABC-x1z' })
-    expect(lerRota('#/Convite/AbC12')).toEqual({ tipo: 'convite', token: 'AbC12' })
+    expect(lerRota('#/R/ABC-x1z/')).toEqual({ tipo: 'publica', codigo: 'abc-x1z' })
+    expect(lerRota('#/Convite/AbC12')).toEqual({ tipo: 'convite', token: 'abc12' })
     expect(lerRota('#/r/abc/Admin/')).toEqual({ tipo: 'admin', codigo: 'abc' })
     expect(lerRota('#/Entrar/?voltar=X')).toEqual({ tipo: 'entrar' })
     expect(lerRota('#/COMISSAO')).toEqual({ tipo: 'redirecionar', para: '#/painel' })

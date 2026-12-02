@@ -8,15 +8,15 @@ export type Rota =
   | { tipo: 'redirecionar'; para: string }
 
 export function lerRota(hash: string): Rota {
-  // Só o prefixo ignora maiúsculas; código e token seguem como vieram.
+  // Código e token são sempre minúsculos no banco: link com maiúsculas também vale.
   const caminho = hash.split('?')[0].replace(/(.)\/$/, '$1')
   const fixo = caminho.toLowerCase()
   if (fixo === '' || fixo === '#' || fixo === '#/') return { tipo: 'inicio' }
   if (fixo === '#/comissao') return { tipo: 'redirecionar', para: '#/painel' } // link antigo
   if (fixo === '#/entrar') return { tipo: 'entrar' }
-  const c = caminho.match(/^#\/convite\/([a-zA-Z0-9]+)$/i)
+  const c = fixo.match(/^#\/convite\/([a-zA-Z0-9]+)$/i)
   if (c) return { tipo: 'convite', token: c[1] }
-  const m = caminho.match(/^#\/r\/([a-zA-Z0-9-]+)(\/admin)?$/i)
+  const m = fixo.match(/^#\/r\/([a-zA-Z0-9-]+)(\/admin)?$/i)
   if (m) return m[2] ? { tipo: 'admin', codigo: m[1] } : { tipo: 'publica', codigo: m[1] }
   return { tipo: 'painel' }
 }
