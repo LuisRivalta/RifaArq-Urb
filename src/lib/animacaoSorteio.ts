@@ -12,13 +12,15 @@ type Opcoes = {
   celula: (n: number) => HTMLElement | null
   titulo: string
   detalhe?: string
+  /** Abortar (ex.: o componente saiu da tela) para a animação e tira a tela de vitória. */
+  sinal?: AbortSignal
 }
 
 /** Roda a animação e devolve uma função que desfaz as marcas deixadas na grade. */
-export async function animarSorteio({ candidatos, vencedor, celula, titulo, detalhe }: Opcoes): Promise<() => void> {
+export async function animarSorteio({ candidatos, vencedor, celula, titulo, detalhe, sinal }: Opcoes): Promise<() => void> {
   const marcados: HTMLElement[] = []
   const limpar = () => marcados.forEach((el) => el.classList.remove('fora', 'vence'))
-  if (!podeAnimar()) return limpar
+  if (!podeAnimar() || sinal?.aborted) return limpar
 
   const ordem = candidatos.filter((n) => n !== vencedor).sort(() => Math.random() - 0.5)
   if (!calmo()) {
@@ -38,6 +40,7 @@ export async function animarSorteio({ candidatos, vencedor, celula, titulo, deta
       }
       i += leva
       await espera(resta > 40 ? 90 : resta > 8 ? 160 : 260 + (8 - resta) * 40)
+      if (sinal?.aborted) return limpar
     }
   }
   const cel = celula(vencedor)
@@ -55,18 +58,20 @@ export async function animarSorteio({ candidatos, vencedor, celula, titulo, deta
         .finished.catch(() => {})
     }
   }
-  await vitoria(cel, vencedor, titulo, detalhe)
+  if (sinal?.aborted) return limpar
+  await vitoria(cel, vencedor, titulo, detalhe, sinal)
   return limpar
 }
 
 // Tela de vitória: o número voa de onde está até o centro da tela e explode em anéis e faíscas.
-async function vitoria(origem: HTMLElement | null, vencedor: number, titulo: string, detalhe?: string) {
+async function vitoria(origem: HTMLElement | null, vencedor: number, titulo: string, detalhe?: string, sinal?: AbortSignal) {
   const tam = Math.min(220, window.innerWidth * 0.55)
   const cx = window.innerWidth / 2
   const cy = window.innerHeight / 2
   const cena = document.createElement('div')
   cena.className = 'vitoria'
   cena.setAttribute('role', 'dialog')
+  cena.setAttribute('aria-modal', 'true')
   cena.setAttribute('aria-label', `${titulo}: número ${vencedor}`)
   cena.tabIndex = -1
   const t = document.createElement('p')
@@ -82,6 +87,7 @@ async function vitoria(origem: HTMLElement | null, vencedor: number, titulo: str
   v.className = 'voador'
   v.textContent = String(vencedor)
   cena.append(t, d, dica, v)
+  const antes = document.activeElement as HTMLElement | null
   document.body.append(cena)
   cena.focus()
 
@@ -89,11 +95,14 @@ async function vitoria(origem: HTMLElement | null, vencedor: number, titulo: str
     const fechar = () => {
       cena.remove()
       document.removeEventListener('keydown', tecla)
+      sinal?.removeEventListener('abort', fechar)
+      if (antes?.isConnected) antes.focus()
       resolve()
     }
     const tecla = (e: KeyboardEvent) => e.key === 'Escape' && fechar()
     cena.addEventListener('click', fechar)
     document.addEventListener('keydown', tecla)
+    sinal?.addEventListener('abort', fechar)
   })
 
   const fim = { left: cx - tam / 2 + 'px', top: cy - tam / 2 + 'px', width: tam + 'px', height: tam + 'px', fontSize: tam * 0.4 + 'px' }

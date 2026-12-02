@@ -81,31 +81,56 @@ export default function Publica({ codigo }: { codigo: string }) {
   const [atualizado, setAtualizado] = useState<number | null>(null)
   const [gradeAberta, setGradeAberta] = useState(false)
 
-  // Ganhador novo entre uma atualização e outra: quem acompanha pelo link vê o sorteio acontecer.
-  const sorteadosAntes = useRef<Map<number, number> | null>(null)
+  // Ganhadores novos entre uma atualização e outra: quem acompanha pelo link vê cada sorteio
+  // acontecer, em fila, na ordem dos prêmios. Só conta como visto depois de animado.
+  const vistos = useRef<Map<number, number> | null>(null) // ordem -> número já mostrado
+  const fila = useRef<Rifa['premios']>([])
+  const ultima = useRef<Rifa | null>(null)
   const revelando = useRef(false)
+  const animacao = useRef<AbortController | null>(null)
+  useEffect(() => () => animacao.current?.abort(), [])
+
   function revelarNovo(r: Rifa | null) {
-    const agora = new Map((r?.premios ?? []).filter((p) => p.numero != null).map((p) => [p.ordem, p.numero as number]))
-    const antes = sorteadosAntes.current
-    sorteadosAntes.current = agora
-    if (!r || !antes || revelando.current) return
-    const novo = (r.premios ?? []).find((p) => p.numero != null && !antes.has(p.ordem))
-    if (!novo) return
-    revelando.current = true
-    setGradeAberta(true)
-    const jaSairam = new Set(antes.values())
-    // espera a grade da nova atualização ser desenhada
-    setTimeout(async () => {
-      const limpar = await animarSorteio({
-        candidatos: (r.vendidos ?? []).filter((n) => !jaSairam.has(n)),
-        vencedor: novo.numero as number,
-        celula: (n) => document.getElementById(`lote-${n}`),
-        titulo: `${novo.ordem}º prêmio · ${novo.descricao}`,
-        detalhe: novo.vendedor ? `Vendido por ${novo.vendedor}` : undefined,
-      })
-      limpar()
+    if (!r) return
+    const sorteados = r.premios.filter((p) => p.numero != null).sort((a, b) => a.ordem - b.ordem)
+    if (!vistos.current) {
+      vistos.current = new Map(sorteados.map((p) => [p.ordem, p.numero as number]))
+      return
+    }
+    ultima.current = r
+    // reset do sorteio: o prêmio que voltou a pendente sai dos vistos
+    for (const o of [...vistos.current.keys()]) if (!sorteados.some((p) => p.ordem === o)) vistos.current.delete(o)
+    for (const p of sorteados)
+      if (!vistos.current.has(p.ordem) && !fila.current.some((f) => f.ordem === p.ordem)) fila.current.push(p)
+    if (!revelando.current) revelarProximo()
+  }
+
+  async function revelarProximo() {
+    const novo = fila.current.shift()
+    const r = ultima.current
+    if (!novo || !r || !vistos.current) {
       revelando.current = false
-    }, 200)
+      return
+    }
+    revelando.current = true
+    const ctl = new AbortController()
+    animacao.current = ctl
+    setGradeAberta(true)
+    await new Promise((ok) => setTimeout(ok, 200)) // espera a grade aberta ser desenhada
+    if (ctl.signal.aborted) return
+    const jaSairam = new Set(vistos.current.values())
+    const limpar = await animarSorteio({
+      candidatos: (r.vendidos ?? []).filter((n) => !jaSairam.has(n)),
+      vencedor: novo.numero as number,
+      celula: (n) => document.getElementById(`lote-${n}`),
+      titulo: `${novo.ordem}º prêmio · ${novo.descricao}`,
+      detalhe: novo.vendedor ? `Vendido por ${novo.vendedor}` : undefined,
+      sinal: ctl.signal,
+    })
+    limpar()
+    if (ctl.signal.aborted) return
+    vistos.current.set(novo.ordem, novo.numero as number)
+    revelarProximo()
   }
 
   useEffect(() => {

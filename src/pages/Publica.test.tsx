@@ -171,4 +171,30 @@ describe('Publica', () => {
       vi.useRealTimers()
     }
   })
+  it('vários ganhadores novos de uma vez entram em fila e cada um é animado', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const base = { ...rifa, vendidos: [3, 7, 9], premios: [...rifa.premios, { ordem: 3, descricao: 'Vinho', numero: null, vendedor: null }] }
+    try {
+      animar.mockClear()
+      rpc.mockResolvedValue({ data: base, error: null })
+      render(<Publica codigo="natal-abc" />)
+      await screen.findByText('3 / 50 vendidos')
+      let soltar = () => {}
+      animar.mockImplementationOnce(() => new Promise((ok) => (soltar = () => ok(() => {}))))
+      const premios = base.premios.map((p) => (p.ordem === 2 ? { ...p, numero: 3 } : p.ordem === 3 ? { ...p, numero: 9 } : p))
+      rpc.mockResolvedValue({ data: { ...base, premios }, error: null })
+      await act(() => vi.advanceTimersByTimeAsync(16_000))
+      expect(animar).toHaveBeenCalledTimes(1) // o segundo espera o primeiro terminar
+      await act(async () => soltar())
+      await act(() => vi.advanceTimersByTimeAsync(500))
+      expect(animar).toHaveBeenCalledTimes(2)
+      expect(animar.mock.calls[0][0]).toMatchObject({ vencedor: 3, candidatos: [3, 9] })
+      expect(animar.mock.calls[1][0]).toMatchObject({ vencedor: 9, candidatos: [9] })
+      await act(() => vi.advanceTimersByTimeAsync(16_000))
+      expect(animar).toHaveBeenCalledTimes(2) // já vistos não repetem
+    } finally {
+      rpc.mockResolvedValue({ data: rifa, error: null })
+      vi.useRealTimers()
+    }
+  })
 })

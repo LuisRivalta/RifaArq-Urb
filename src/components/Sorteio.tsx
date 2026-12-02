@@ -22,6 +22,8 @@ export function Sorteio({ rifaId, dono, onSorteou }: Props) {
   const [confirmacao, setConfirmacao] = useState<'sortear' | 'resetar' | null>(null)
   const travado = useRef(false)
   const dialogo = useRef<HTMLDialogElement>(null)
+  const animacao = useRef<AbortController | null>(null)
+  useEffect(() => () => animacao.current?.abort(), [])
 
   const carregar = useCallback(async () => {
     const [p, s, v] = await Promise.all([
@@ -89,12 +91,14 @@ export function Sorteio({ rifaId, dono, onSorteou }: Props) {
       const candidatos = [...restantes].sort((a, b) => a - b)
       setGirando(candidatos)
       await new Promise((ok) => requestAnimationFrame(() => ok(null)))
+      animacao.current = new AbortController()
       await animarSorteio({
         candidatos,
         vencedor: r.numero,
         celula: (n) => document.getElementById(`sorteio-${n}`),
         titulo: `${r.ordem}º prêmio · ${r.premio}`,
         detalhe: [r.comprador && `Comprador: ${r.comprador}`, r.vendedor && `Vendedor: ${r.vendedor}`].filter(Boolean).join(' · '),
+        sinal: animacao.current.signal,
       })
     } catch {
       setErro('Falha de conexão. Confira o resultado antes de tentar de novo.')
