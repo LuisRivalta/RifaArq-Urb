@@ -149,6 +149,7 @@ section > .aviso { margin-bottom: 12px; }
 /* Sorteio */
 .sorteio { display: grid; gap: 10px; justify-items: start; }
 .sorteio p { margin: 0; }
+.sorteio > .grade { justify-self: stretch; }
 .sorteado { display: flex; align-items: center; gap: 12px; }
 .girando { font: 700 4rem var(--fonte-titulo); margin: 0; color: var(--destaque); }
 .circulo {
